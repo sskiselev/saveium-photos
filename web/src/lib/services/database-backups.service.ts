@@ -31,16 +31,6 @@ export const getDatabaseBackupDateTime = (filename: string, zone?: string): Date
   return DateTime.fromFormat(dateMatch[0], "yyyyMMdd'T'HHmmss", { zone });
 };
 
-const getBackupTimestamp = (backup: DatabaseBackupDto): number =>
-  getDatabaseBackupDateTime(backup.filename, backup.timezone)?.toMillis() ?? 0;
-
-export const getLatestBackup = (backups: DatabaseBackupDto[]): DatabaseBackupDto | undefined => {
-  if (backups.length === 0) {
-    return undefined;
-  }
-  return [...backups].sort((a, b) => getBackupTimestamp(b) - getBackupTimestamp(a))[0];
-};
-
 export const getDatabaseBackupActions = ($t: MessageFormatter, filename: string) => {
   const Download: ActionItem = {
     title: $t('download'),
