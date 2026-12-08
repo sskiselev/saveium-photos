@@ -25,3 +25,5 @@
 - Full audit of upstream-only purchase, FUTO screens, help links, feature marketing graphics, fonts and other branding surfaces, including rights for Saveium marks in distributed source.
 - S3 native identity and mobile assets not yet changed. No signed APK/AAB or iOS build, no app store IDs claimed or registered.
 - Source-only checkpoint is not a production or commercial distribution approval.
+
+Independent update channel: the version check queries only the public releases list of this Saveium repository (GitHub API). Only published semantic-version tags qualify; stable excludes prereleases and an empty list is not an update. Cached upstream version announcements are ignored. Web About, download and update links are scoped to this repository. No release or store publication has occurred.

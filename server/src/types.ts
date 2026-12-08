@@ -534,7 +534,7 @@ export interface MemoryData {
   [MemoryType.Birthday]: BirthdayData;
 }
 
-export type VersionCheckMetadata = { checkedAt: string; releaseVersion: string };
+export type VersionCheckMetadata = { checkedAt: string; releaseVersion: string; source?: string };
 export type SystemFlags = { mountChecks: Record<StorageFolder, boolean> };
 export type MaintenanceModeState =
   { isMaintenanceMode: true; secret: string; action?: SetMaintenanceModeDto } | { isMaintenanceMode: false };

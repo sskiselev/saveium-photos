@@ -112,7 +112,7 @@ export class VersionService extends BaseService {
       }
 
       const versionCheck = await this.systemMetadataRepository.get(SystemMetadataKey.VersionCheckState);
-      if (versionCheck?.checkedAt) {
+      if (versionCheck?.checkedAt && versionCheck.source === 'saveium-photos') {
         const lastUpdate = DateTime.fromISO(versionCheck.checkedAt);
         const elapsedTime = DateTime.now().diff(lastUpdate).as('seconds');
         if (elapsedTime < 50) {
@@ -120,10 +120,16 @@ export class VersionService extends BaseService {
         }
       }
 
-      const { version: releaseVersion, published_at: publishedAt } = await this.serverInfoRepository.getLatestRelease(
-        newVersionCheck.channel,
-      );
-      const metadata: VersionCheckMetadata = { checkedAt: DateTime.utc().toISO(), releaseVersion };
+      const release = await this.serverInfoRepository.getLatestRelease(newVersionCheck.channel);
+      if (!release) {
+        return JobStatus.Skipped;
+      }
+      const { version: releaseVersion, published_at: publishedAt } = release;
+      const metadata: VersionCheckMetadata = {
+        checkedAt: DateTime.utc().toISO(),
+        releaseVersion,
+        source: 'saveium-photos',
+      };
 
       await this.systemMetadataRepository.set(SystemMetadataKey.VersionCheckState, metadata);
 
@@ -158,7 +164,7 @@ export class VersionService extends BaseService {
     }
 
     const metadata = await this.systemMetadataRepository.get(SystemMetadataKey.VersionCheckState);
-    if (metadata) {
+    if (metadata?.source === 'saveium-photos') {
       this.websocketRepository.clientSend('on_new_release', userId, asNotification(newVersionCheck.channel, metadata));
     }
   }

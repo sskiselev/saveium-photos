@@ -35,7 +35,7 @@
       return;
     }
 
-    return { availableVersion, releaseUrl: `https://github.com/immich-app/immich/releases/tag/${availableVersion}` };
+    return { availableVersion, releaseUrl: `https://github.com/sskiselev/saveium-photos/releases/tag/${availableVersion}` };
   };
 
   const releaseInfo = $derived(getReleaseInfo(releaseManager.value));
