@@ -93,13 +93,43 @@ jobs:
       - name: Run Dart analyzer
         working-directory: mobile
         run: mise run analyze:dart
+      - name: Validate remote image decoding regression
+        working-directory: mobile
+        run: mise exec -- flutter test test/infrastructure/loaders/remote_image_request_test.dart
       - name: Build disposable debug APK
         working-directory: mobile
         run: mise exec -- flutter build apk --debug
+      - name: Verify the Android APK and resolved runtime dependencies
+        working-directory: mobile
+        shell: bash
+        run: |
+          apk=build/app/outputs/flutter-apk/app-debug.apk
+          test -s "$apk"
+          sha256sum "$apk"
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK not found}}"
+          signer="$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          aapt="$(find "$sdk/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -x "$signer" && test -x "$aapt"
+          "$signer" verify --verbose "$apk"
+          "$aapt" dump badging "$apk" > "$RUNNER_TEMP/saveium-apk-badging.txt"
+          grep -F "package: name='com.saveium.photos.debug'" "$RUNNER_TEMP/saveium-apk-badging.txt"
+          grep -F "application-label:'Saveium Photos'" "$RUNNER_TEMP/saveium-apk-badging.txt"
+          (cd android && mise exec -- ./gradlew --no-daemon --offline :app:dependencies --configuration debugRuntimeClasspath) \
+            | tee "$RUNNER_TEMP/saveium-android-runtime.txt"
+          if grep -Ei 'futo[-_ ]?backups|@?futo-org|backups-orchestrator|restic-wrapper|restic-proxy|source first license| FAILED' "$RUNNER_TEMP/saveium-android-runtime.txt"; then exit 1; fi
+          python3 - "$apk" <<'PYTHON'
+          import re, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              names = apk.namelist()
+              restricted = re.compile(r'futo[-_ ]?backups|@?futo-org|backups-orchestrator|restic-wrapper|restic-proxy', re.I)
+              assert not any(restricted.search(name) for name in names), 'Restricted component name in APK'
+              print(f'APK entry inventory: {len(names)} files; no known restricted names')
+          PYTHON
       # No artifact publication until the complete platform dependency review is done.
 
   ios-simulator:
-    if: github.repository == 'sskiselev/saveium-photos' && (github.event_name == 'pull_request' || inputs.ios)
+    # iOS validation is deferred until the Android stage is accepted.
+    if: github.repository == 'sskiselev/saveium-photos' && github.event_name == 'workflow_dispatch' && inputs.ios
     needs: source
     runs-on: macos-15
     timeout-minutes: 90
