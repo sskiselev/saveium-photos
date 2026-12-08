@@ -1,3 +1,22 @@
+# Saveium Photos
+
+Independent self-hosted photo and video management based on [Immich](https://github.com/immich-app/immich).
+
+**Development baseline:** Immich v3.4.2, commit `b6b4b80df113656bfa4872cab31c7319e89438a9`. This fork is under development; it is not an installable or supported Saveium release. The project is distributed under [GNU AGPL v3](LICENSE). Original contributors retain their rights. Saveium Photos is not an official Immich or FUTO product.
+
+- [Project status](PROJECT_STATUS.md)
+- [Roadmap](ROADMAP.md)
+- [Upstream baseline and update policy](UPSTREAM.md)
+- [Initial third-party notice inventory](THIRD_PARTY_NOTICES.md)
+- [Architecture and build boundary](docs/saveium/architecture.md)
+- [Security policy](SECURITY.md)
+
+Saveium: https://saveium.ru
+
+---
+
+The **original upstream README** below is preserved as attribution and technical reference. Its demos, store links, instructions and branded assets belong to Immich, not Saveium.
+
 <p align="center"> 
   <br/>
   <a href="https://opensource.org/license/agpl-v3"><img src="https://img.shields.io/badge/License-AGPL_v3-blue.svg?color=3F51B5&style=for-the-badge&label=License&logoColor=000000&labelColor=ececec" alt="License: AGPLv3"></a>
