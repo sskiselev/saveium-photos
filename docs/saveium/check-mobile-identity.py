@@ -16,6 +16,10 @@ gradle = (ANDROID / "build.gradle").read_text()
 assert f'applicationId "{APP_ID}"' in gradle
 assert '"app_name", "Saveium Photos"' in gradle
 manifest = ET.parse(ANDROID / "src/main/AndroidManifest.xml")
+assert manifest.getroot().find("application").get(NS + "label") == "@string/app_name"
+debug_manifest = ET.parse(ANDROID / "src/debug/AndroidManifest.xml")
+for application in debug_manifest.iter("application"):
+    assert application.get(NS + "label") in (None, "@string/app_name"), "Debug manifest must inherit Saveium branding"
 schemes = {element.get(NS + "scheme") for element in manifest.iter("data")}
 assert APP_ID in schemes and SCHEME in schemes
 assert "immich" not in schemes and "app.immich" not in schemes

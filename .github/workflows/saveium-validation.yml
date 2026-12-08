@@ -112,6 +112,7 @@ jobs:
           test -x "$signer" && test -x "$aapt"
           "$signer" verify --verbose "$apk"
           "$aapt" dump badging "$apk" > "$RUNNER_TEMP/saveium-apk-badging.txt"
+          grep -E "^(package:|application-label:)" "$RUNNER_TEMP/saveium-apk-badging.txt"
           grep -F "package: name='com.saveium.photos.debug'" "$RUNNER_TEMP/saveium-apk-badging.txt"
           grep -F "application-label:'Saveium Photos'" "$RUNNER_TEMP/saveium-apk-badging.txt"
           (cd android && mise exec -- ./gradlew --no-daemon --offline :app:dependencies --configuration debugRuntimeClasspath) \
