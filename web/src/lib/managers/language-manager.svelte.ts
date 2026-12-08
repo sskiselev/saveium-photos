@@ -1,7 +1,6 @@
 import { eventManager } from '#lib/managers/event-manager.svelte.ts';
 import { lang } from '#lib/stores/preferences.store.ts';
-import { convertBCP47, langs } from '#lib/utils/i18n.ts';
-import { setYuccaLanguage } from '@futo-org/backups-orchestrator-ui';
+import { langs } from '#lib/utils/i18n.ts';
 
 class LanguageManager {
   constructor() {
@@ -21,8 +20,7 @@ class LanguageManager {
     lang.subscribe((lang) => void this.setLanguage(lang));
   }
 
-  async setLanguage(code: string) {
-    await setYuccaLanguage(convertBCP47(code));
+  setLanguage(code: string) {
 
     const item = langs.find((item) => item.code === code);
     if (!item) {

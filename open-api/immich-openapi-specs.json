@@ -18911,10 +18911,6 @@
       },
       "AdminConfigBackupsDto": {
         "properties": {
-          "beta": {
-            "description": "Whether the backups feature is enabled",
-            "type": "boolean"
-          },
           "database": {
             "$ref": "#/components/schemas/AdminConfigDatabaseBackupDto"
           }
@@ -23505,8 +23501,7 @@
           "start",
           "end",
           "select_database_restore",
-          "restore_database",
-          "rollback"
+          "restore_database"
         ],
         "type": "string"
       },
@@ -23582,10 +23577,6 @@
             "type": "boolean"
           },
           "error": {
-            "type": "string"
-          },
-          "futoBackupsJobId": {
-            "description": "FUTO Backups job ID",
             "type": "string"
           },
           "progress": {
@@ -28459,10 +28450,6 @@
       },
       "ServerFeaturesDto": {
         "properties": {
-          "backups": {
-            "description": "Whether the backups feature is enabled",
-            "type": "boolean"
-          },
           "configFile": {
             "description": "Whether config file is available",
             "type": "boolean"
@@ -28529,7 +28516,6 @@
           }
         },
         "required": [
-          "backups",
           "configFile",
           "duplicateDetection",
           "email",
@@ -28937,14 +28923,6 @@
           },
           "restoreBackupFilename": {
             "description": "Restore backup filename",
-            "type": "string"
-          },
-          "rollbackRepositoryId": {
-            "description": "Rollback repository ID",
-            "type": "string"
-          },
-          "rollbackSnapshotId": {
-            "description": "Rollback snapshot ID",
             "type": "string"
           }
         },
