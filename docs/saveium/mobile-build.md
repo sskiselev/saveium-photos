@@ -29,3 +29,7 @@ Use the pinned root/mobile mise toolchain (Flutter 3.47.2, Java 21.0.2, Rust 1.9
 5. Connect both clients to an isolated Saveium test server with synthetic photos/videos. Verify sign-in, protocol/TLS handling, initial upload and background incremental upload, deduplication, viewing, shared albums, local DB backup and restoration from independently backed-up DB and media directories, and upgrade with retained data.
 
 The current Linux execution environment contains Java but lacks Flutter/Dart, Android SDK/ADB, Rust/Cargo, mise, Docker/Podman and Xcode. Android/iOS builds, installations, device testing, complete platform dependency inventory, signed release artifacts, and the isolated end-to-end backup/restore test remain open. No commercial release is claimed. GitHub Actions on this fork must be configured with reviewed, isolated read-only workflows (not the inherited upstream publisher/store/self-hosted workflows); do not globally enable or trigger upstream release tasks.
+
+## Test evidence
+
+The static identity/resource check passed. The S3 server/web application compilation passed, as did the targeted 12-file server suite (309 passed, one skipped). See `futo-removal-verification.md` for the precise scope. This is not a mobile build or runtime acceptance result.

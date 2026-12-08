@@ -26,3 +26,5 @@ FUTO Backups removed physically, clean lockfile and dependency installation veri
 ## 2026-12-08 — S3 mobile source pass
 
 Android/iOS independent application IDs, OAuth callback, launcher and in-app identity, version channel and signing configuration prepared. See `docs/saveium/mobile-build.md` and static check. No mobile build/install has been completed: SDK/runtime environment and signing are outstanding. Actual photo backup/sync and isolated restore are release acceptance gates. Upstream native passkey association deliberately not reused; upstream v3.4.2 globally disables passkeys, retained.
+
+Final source-pass verification: server/web builds pass; 309 targeted unit tests pass, one skipped; static mobile identity/resources check passes; 2,420 dependency license/notice files show no Source First/FUTO Backups matches. Draft PRs #5 (S1), #6 (FUTO separation), #7 (S2 identity/update channel), #8 (Android/iOS identity). All remain unmerged; deployment, APK/IPA, test-device acceptance and final distribution clearance are blocked pending isolated build/runtime environments and licensing review.
