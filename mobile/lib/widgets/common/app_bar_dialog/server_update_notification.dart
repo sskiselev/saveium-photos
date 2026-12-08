@@ -20,8 +20,7 @@ class ServerUpdateNotification extends HookConsumerWidget {
     final Color infoColor = context.isDarkTheme
         ? context.primaryColor.withAlpha(55)
         : context.primaryColor.withAlpha(25);
-    Future<void> openUpdateLink() =>
-        launchUrlString(kSaveiumReleases, mode: LaunchMode.externalApplication);
+    Future<void> openUpdateLink() => launchUrlString(kSaveiumReleases, mode: LaunchMode.externalApplication);
 
     return SizedBox(
       width: double.infinity,

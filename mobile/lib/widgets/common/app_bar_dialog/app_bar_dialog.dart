@@ -23,6 +23,11 @@ import 'package:immich_mobile/widgets/common/immich_logo.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+const _saveiumSource = 'https://github.com/sskiselev/saveium-photos';
+const _saveiumLegalese =
+    'Based on Immich (GNU AGPL v3). Independent Saveium Photos modifications. '
+    'Not an official Immich or FUTO product. Source: $_saveiumSource';
+
 class ImmichAppBarDialog extends HookConsumerWidget {
   const ImmichAppBarDialog({super.key});
 
@@ -199,9 +204,7 @@ class ImmichAppBarDialog extends HookConsumerWidget {
             InkWell(
               onTap: () {
                 ContextHelper(context).pop();
-                unawaited(
-                  launchUrl(Uri.parse('https://github.com/sskiselev/saveium-photos'), mode: LaunchMode.externalApplication),
-                );
+                unawaited(launchUrl(Uri.parse(_saveiumSource), mode: LaunchMode.externalApplication));
               },
               child: Text(context.t.profile_drawer_github, style: context.textTheme.bodySmall),
             ),
@@ -222,8 +225,7 @@ class ImmichAppBarDialog extends HookConsumerWidget {
                   ),
                   applicationName: 'Saveium Photos',
                   applicationVersion: packageInfo.version,
-                  applicationLegalese: 'Based on Immich (GNU AGPL v3). Independent Saveium Photos modifications. '
-                      'Not an official Immich or FUTO product. Source: https://github.com/sskiselev/saveium-photos',
+                  applicationLegalese: _saveiumLegalese,
                 );
               },
               child: Text(context.t.licenses, style: context.textTheme.bodySmall),

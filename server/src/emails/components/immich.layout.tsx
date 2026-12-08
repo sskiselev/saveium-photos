@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Body, Container, Hr, Html, Preview, Section, Tailwind, Text } from 'react-email';
+import { Body, Container, Head, Hr, Html, Preview, Section, Tailwind, Text } from 'react-email';
 // @ts-expect-error
 import tailwindPresetEmail from 'tailwindcss-preset-email';
 import { SaveiumFooter } from 'src/emails/components/saveium-footer.template.js';
@@ -32,6 +32,7 @@ export const ImmichLayout = ({ children, preview }: ImmichLayoutProps) => (
         },
       }}
     >
+      <Head />
       <Preview>{preview}</Preview>
       <Body className="bg-[#F4F4f4] my-auto mx-auto px-2 font-sans text-base text-gray-800">
         <Container className="my-[40px] mx-auto max-w-[465px]">

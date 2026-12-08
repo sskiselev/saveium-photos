@@ -15,6 +15,10 @@ on:
         type: boolean
         default: false
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -32,6 +36,7 @@ jobs:
           if grep -Ei '@futo-org|backups-orchestrator|restic-wrapper|Source First License' pnpm-lock.yaml; then exit 1; fi
           if grep -Ei 'ghcr.io/(futo-org|immich-app/futo-backups)|restic-proxy' server/Dockerfile server/Dockerfile.dev; then exit 1; fi
           python3 docs/saveium/check-mobile-identity.py
+          python3 docs/saveium/check-mobile-dependencies.py
       - uses: jdx/mise-action@2d8d4cafcbd33be2ea37d2b6f5ad595363d1f1ca
         with:
           version: 2026.10.5
@@ -83,6 +88,8 @@ jobs:
         run: |
           mise run install:ci
           mise run codegen
+      - name: Inspect resolved Dart and native lockfile dependencies
+        run: python3 docs/saveium/check-mobile-dependencies.py --installed
       - name: Run Dart analyzer
         working-directory: mobile
         run: mise run analyze:dart
@@ -113,6 +120,8 @@ jobs:
         run: |
           mise run install:ci
           mise run codegen
+      - name: Inspect resolved Dart and native lockfile dependencies
+        run: python3 docs/saveium/check-mobile-dependencies.py --installed
       - name: Build unsigned iOS simulator app
         working-directory: mobile
         run: mise exec -- flutter build ios --simulator --debug --no-codesign

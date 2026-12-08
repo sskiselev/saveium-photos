@@ -35,6 +35,9 @@ describe(EmailRepository.name, () => {
 
       expect(result.html).toContain('<!DOCTYPE html PUBLIC');
       expect(result.text).toContain('A new account has been created for you');
+      expect(result.text).toContain('Saveium Photos');
+      expect(result.html).not.toContain('fonts.gstatic.com');
+      expect(result.html).not.toContain('immich.app/img/immich-logo');
     });
 
     it('should render the email correctly for ALBUM_INVITE template', async () => {
