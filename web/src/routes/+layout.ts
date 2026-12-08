@@ -30,7 +30,7 @@ export const load = (async ({ fetch, url }) => {
   return {
     error,
     meta: {
-      title: 'Immich',
+      title: 'Saveium Photos',
     },
   };
 }) satisfies LayoutLoad;

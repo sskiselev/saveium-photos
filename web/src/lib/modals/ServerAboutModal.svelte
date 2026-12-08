@@ -17,12 +17,19 @@
 
 <Modal title={$t('about')} {onClose}>
   <ModalBody>
+    <p class="mb-4 text-sm">
+      {$t('saveium_about_attribution')}
+      <a class="text-primary underline" href="https://github.com/sskiselev/saveium-photos" target="_blank" rel="noopener noreferrer">
+        {$t('source')}
+      </a>
+      · <a class="text-primary underline" href="https://github.com/immich-app/immich" target="_blank" rel="noopener noreferrer">Immich</a>
+    </p>
     <div class="flex flex-col gap-4 sm:grid sm:grid-cols-2">
       {#if info.sourceRef === 'main' && info.repository === 'immich-app/immich'}
         <Alert color="warning" title={$t('main_branch_warning')} class="col-span-full" size="small" />
       {/if}
 
-      <ServerAboutItem id="immich" title="Immich" version={info.version} versionHref={info.versionUrl} />
+      <ServerAboutItem id="immich" title="Immich (upstream)" version={info.version} versionHref={info.versionUrl} />
       <ServerAboutItem id="exif" title="ExifTool" version={info.exiftool} />
       <ServerAboutItem id="nodejs" title="Node.js" version={info.nodejs} />
       <ServerAboutItem id="libvips" title="Libvips" version={info.libvips} />

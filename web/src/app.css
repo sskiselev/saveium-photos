@@ -88,7 +88,7 @@
 @layer base {
   :root {
     /* light */
-    --immich-primary: 66 80 175;
+    --immich-primary: 47 116 187;
     --immich-bg: 255 255 255;
     --immich-fg: 0 0 0;
 
@@ -97,6 +97,21 @@
     --immich-dark-bg: 10 10 10;
     --immich-dark-fg: 229 231 235;
     --immich-dark-gray: 33 33 33;
+  }
+
+  :root:not(.dark),
+  .light {
+    --immich-ui-primary-50: oklch(0.962 0.015 252);
+    --immich-ui-primary-100: oklch(0.91 0.033 252);
+    --immich-ui-primary-200: oklch(0.83 0.057 252);
+    --immich-ui-primary-300: oklch(0.74 0.09 252);
+    --immich-ui-primary-400: oklch(0.64 0.12 252);
+    --immich-ui-primary-500: oklch(0.55 0.13 252);
+    --immich-ui-primary-600: oklch(0.46 0.115 252);
+    --immich-ui-primary-700: oklch(0.37 0.09 252);
+    --immich-ui-primary-800: oklch(0.29 0.07 252);
+    --immich-ui-primary-900: oklch(0.22 0.05 252);
+    --immich-ui-primary-950: oklch(0.15 0.033 252);
   }
 
   button:not(:disabled),
