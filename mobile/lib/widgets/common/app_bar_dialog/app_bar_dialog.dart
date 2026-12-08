@@ -200,7 +200,7 @@ class ImmichAppBarDialog extends HookConsumerWidget {
               onTap: () {
                 ContextHelper(context).pop();
                 unawaited(
-                  launchUrl(Uri.parse('https://github.com/immich-app/immich'), mode: LaunchMode.externalApplication),
+                  launchUrl(Uri.parse('https://github.com/sskiselev/saveium-photos'), mode: LaunchMode.externalApplication),
                 );
               },
               child: Text(context.t.profile_drawer_github, style: context.textTheme.bodySmall),
@@ -220,7 +220,10 @@ class ImmichAppBarDialog extends HookConsumerWidget {
                     padding: EdgeInsetsGeometry.symmetric(vertical: 10),
                     child: ImmichLogo(size: 40),
                   ),
+                  applicationName: 'Saveium Photos',
                   applicationVersion: packageInfo.version,
+                  applicationLegalese: 'Based on Immich (GNU AGPL v3). Independent Saveium Photos modifications. '
+                      'Not an official Immich or FUTO product. Source: https://github.com/sskiselev/saveium-photos',
                 );
               },
               child: Text(context.t.licenses, style: context.textTheme.bodySmall),

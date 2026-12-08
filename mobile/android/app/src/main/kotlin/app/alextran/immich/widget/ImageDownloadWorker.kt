@@ -108,7 +108,7 @@ class ImageDownloadWorker(
             glanceId,
             "",
             "",
-            "immich://",
+            "saveiumphotos://",
             WidgetState.LOG_IN
           )
         }

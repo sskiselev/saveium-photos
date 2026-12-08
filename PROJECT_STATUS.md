@@ -22,3 +22,7 @@ Commercial build gate: NO-GO for the unmodified v3.4.2 dependency graph. See THI
 ## 2026-12-08 — license separation and S2 continuation
 
 FUTO Backups removed physically, clean lockfile and dependency installation verified, server/web compiled, 133 affected server tests passing (see `docs/saveium/futo-removal-verification.md`). Draft PR #5 establishes the baseline and #6 isolates the removal. The remaining commercial distribution clearance, isolated container/restore and mobile test gates are open. Update checks and download links are being scoped to this repository. No deployment, publication or infrastructure changes.
+
+## 2026-12-08 — S3 mobile source pass
+
+Android/iOS independent application IDs, OAuth callback, launcher and in-app identity, version channel and signing configuration prepared. See `docs/saveium/mobile-build.md` and static check. No mobile build/install has been completed: SDK/runtime environment and signing are outstanding. Actual photo backup/sync and isolated restore are release acceptance gates. Upstream native passkey association deliberately not reused; upstream v3.4.2 globally disables passkeys, retained.

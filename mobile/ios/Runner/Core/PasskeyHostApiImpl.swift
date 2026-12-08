@@ -3,10 +3,7 @@ import UIKit
 
 class PasskeyHostApiImpl: PasskeyHostApi {
   func isSupported() throws -> Bool {
-    if #available(iOS 16, *) {
-      return true
-    }
-
+    // Requires Saveium's verified associated domain and signing configuration.
     return false
   }
 
