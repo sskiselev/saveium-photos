@@ -21,7 +21,6 @@ class LanguageManager {
   }
 
   setLanguage(code: string) {
-
     const item = langs.find((item) => item.code === code);
     if (!item) {
       return;

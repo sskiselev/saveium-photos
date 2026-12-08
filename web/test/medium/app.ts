@@ -117,7 +117,7 @@ export const createApp = (page: Page, data: MockData) => {
     },
 
     navbar: {
-      logoLink: link('Immich logo'),
+      logoLink: link('Saveium Photos'),
     },
 
     timeline: createTimeline(page, data),

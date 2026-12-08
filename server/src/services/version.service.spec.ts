@@ -193,7 +193,11 @@ describe(VersionService.name, () => {
     });
 
     it('should also send a new release notification', async () => {
-      mocks.systemMetadata.get.mockResolvedValue({ checkedAt: '2024-01-01', releaseVersion: 'v1.42.0', source: 'saveium-photos' });
+      mocks.systemMetadata.get.mockResolvedValue({
+        checkedAt: '2024-01-01',
+        releaseVersion: 'v1.42.0',
+        source: 'saveium-photos',
+      });
       await sut.onWebsocketConnection({ userId: '42' });
       expect(mocks.websocket.clientSend).toHaveBeenCalledWith('on_server_version', '42', {
         major: 3,

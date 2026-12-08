@@ -304,9 +304,9 @@ describe.skip(PasskeyService.name, () => {
 
     it('should reject unassociated native registration completion', async () => {
       const auth = AuthFactory.from().session().build();
-      await expect(sut.finishRegistration(auth, { response: registrationResponse }, {}, loginDetails)).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
+      await expect(
+        sut.finishRegistration(auth, { response: registrationResponse }, {}, loginDetails),
+      ).rejects.toBeInstanceOf(BadRequestException);
       expect(mocks.webAuthn.verifyRegistrationResponse).not.toHaveBeenCalled();
     });
 

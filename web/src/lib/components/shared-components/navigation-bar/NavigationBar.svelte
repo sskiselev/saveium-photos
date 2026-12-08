@@ -3,8 +3,8 @@
 </script>
 
 <script lang="ts">
-  import SaveiumLogo from '#lib/components/SaveiumLogo.svelte';
   import { clickOutside } from '#lib/actions/click-outside.ts';
+  import SaveiumLogo from '#lib/components/SaveiumLogo.svelte';
   import NotificationPanel from '#lib/components/shared-components/navigation-bar/NotificationPanel.svelte';
   import SearchBar from '#lib/components/shared-components/search-bar/SearchBar.svelte';
   import SkipLink from '#lib/elements/SkipLink.svelte';

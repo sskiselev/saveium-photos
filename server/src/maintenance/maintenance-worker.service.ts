@@ -68,7 +68,8 @@ export class MaintenanceWorkerService {
       SystemMetadataKey.MaintenanceMode,
     )) as MaintenanceModeState & { isMaintenanceMode: true };
 
-    const action = state.action && Object.values(MaintenanceAction).includes(state.action.action) ? state.action : undefined;
+    const action =
+      state.action && Object.values(MaintenanceAction).includes(state.action.action) ? state.action : undefined;
     this.#secret = state.secret;
     this.#status = {
       active: true,

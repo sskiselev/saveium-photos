@@ -1,11 +1,17 @@
 name: Saveium Photos isolated validation
 
-# Manual only. No upstream store credentials, self-hosted runner, deployment, or release.
+# No upstream store credentials, self-hosted runner, deployment, or release.
 on:
+  pull_request:
+    branches: ['s2/branding-and-release']
   workflow_dispatch:
     inputs:
       android:
         description: Build a debug APK on the isolated runner (do not publish)
+        type: boolean
+        default: false
+      ios:
+        description: Build an unsigned iOS simulator app (do not publish)
         type: boolean
         default: false
 
@@ -56,7 +62,7 @@ jobs:
             src/services/shared-link.service.spec.ts
 
   android-debug:
-    if: github.repository == 'sskiselev/saveium-photos' && inputs.android
+    if: github.repository == 'sskiselev/saveium-photos' && (github.event_name == 'pull_request' || inputs.android)
     needs: source
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -77,7 +83,37 @@ jobs:
         run: |
           mise run install:ci
           mise run codegen
+      - name: Run Dart analyzer
+        working-directory: mobile
+        run: mise run analyze:dart
       - name: Build disposable debug APK
         working-directory: mobile
         run: mise exec -- flutter build apk --debug
+      # No artifact publication until the complete platform dependency review is done.
+
+  ios-simulator:
+    if: github.repository == 'sskiselev/saveium-photos' && (github.event_name == 'pull_request' || inputs.ios)
+    needs: source
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@2d8d4cafcbd33be2ea37d2b6f5ad595363d1f1ca
+        with:
+          version: 2026.10.5
+          working_directory: mobile
+          install_args: --locked node pnpm java ruby rust aqua:flutter/flutter npm:@openapitools/openapi-generator-cli
+          persist_github_token: false
+      - name: Restore locked workspace dependencies
+        run: mise exec node pnpm -- pnpm install --frozen-lockfile
+      - name: Prepare mobile code
+        working-directory: mobile
+        run: |
+          mise run install:ci
+          mise run codegen
+      - name: Build unsigned iOS simulator app
+        working-directory: mobile
+        run: mise exec -- flutter build ios --simulator --debug --no-codesign
       # No artifact publication until the complete platform dependency review is done.
