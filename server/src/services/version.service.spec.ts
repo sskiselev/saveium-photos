@@ -102,6 +102,7 @@ describe(VersionService.name, () => {
       mocks.systemMetadata.get.mockResolvedValueOnce(null).mockResolvedValueOnce({
         checkedAt: DateTime.utc().minus({ seconds: 30 }).toISO(),
         releaseVersion: '1.0.0',
+        source: 'saveium-photos',
       });
       await expect(sut.handleVersionCheck()).resolves.toEqual(JobStatus.Skipped);
       expect(mocks.serverInfo.getLatestRelease).not.toHaveBeenCalled();
@@ -111,6 +112,7 @@ describe(VersionService.name, () => {
       mocks.systemMetadata.get.mockResolvedValueOnce(null).mockResolvedValueOnce({
         checkedAt: DateTime.utc().minus({ seconds: 60 }).toISO(),
         releaseVersion: '1.0.0',
+        source: 'saveium-photos',
       });
       mocks.serverInfo.getLatestRelease.mockResolvedValue(mockVersionResponse('v3.0.0'));
       await expect(sut.handleVersionCheck()).resolves.toEqual(JobStatus.Success);
@@ -131,7 +133,14 @@ describe(VersionService.name, () => {
       expect(mocks.systemMetadata.set).toHaveBeenCalledWith(SystemMetadataKey.VersionCheckState, {
         checkedAt: expect.any(String),
         releaseVersion: 'v3.0.0',
+        source: 'saveium-photos',
       });
+      expect(mocks.websocket.clientBroadcast).not.toHaveBeenCalled();
+    });
+
+    it('should skip if no Saveium release is published', async () => {
+      mocks.serverInfo.getLatestRelease.mockResolvedValue(undefined);
+      await expect(sut.handleVersionCheck()).resolves.toEqual(JobStatus.Skipped);
       expect(mocks.websocket.clientBroadcast).not.toHaveBeenCalled();
     });
 
@@ -184,7 +193,7 @@ describe(VersionService.name, () => {
     });
 
     it('should also send a new release notification', async () => {
-      mocks.systemMetadata.get.mockResolvedValue({ checkedAt: '2024-01-01', releaseVersion: 'v1.42.0' });
+      mocks.systemMetadata.get.mockResolvedValue({ checkedAt: '2024-01-01', releaseVersion: 'v1.42.0', source: 'saveium-photos' });
       await sut.onWebsocketConnection({ userId: '42' });
       expect(mocks.websocket.clientSend).toHaveBeenCalledWith('on_server_version', '42', {
         major: 3,
@@ -194,6 +203,12 @@ describe(VersionService.name, () => {
         featureLevel: expect.any(Number),
       });
       expect(mocks.websocket.clientSend).toHaveBeenCalledWith('on_new_release', '42', expect.any(Object));
+    });
+
+    it('should not advertise cached upstream release metadata', async () => {
+      mocks.systemMetadata.get.mockResolvedValue({ checkedAt: '2024-01-01', releaseVersion: 'v99.0.0' });
+      await sut.onWebsocketConnection({ userId: '42' });
+      expect(mocks.websocket.clientSend).toHaveBeenCalledTimes(1);
     });
 
     it('should not send a release notification when the version check is disabled', async () => {

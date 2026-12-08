@@ -5,7 +5,7 @@ Checkpoint: 2026-12-08. Development only, not a release.
 | Stage | Status |
 | --- | --- |
 | S1 | Public upstream fork created; official stable tag, SHA and remote baseline branch verified; initial license inventory prepared; commercial release blocked by Source First License 1.1 packages. |
-| S2 | Pending complete branding, third-party links and release-channel audit. |
+| S2 | First local source pass implemented (web logo, metadata, translations, ordinary email templates, initial about/support). Static checks passed; no full build or visual acceptance. See docs/saveium/branding-first-pass.md. |
 | S3 | Pending independent mobile identity and native integration checks. |
 | S4 | Pending isolated server image build and Android APK. |
 | S5 | Pending iOS source changes and macOS/Xcode/Apple Developer provisioning. |
@@ -18,3 +18,7 @@ Tooling observed locally: Linux x86_64, Node 24.22.3, pnpm 11.25.0, Java 21.0.13
 Initial issues: write access via the GitHub App to the newly created fork must be enabled; baseline branch exists and points to the exact selected SHA. Project-specific commits and PR remain local/pending write access. Third-party notices and model-level permissions require verification before distribution. Product identity availability has not been verified in app store developer portals. No releases or store publications.
 
 Commercial build gate: NO-GO for the unmodified v3.4.2 dependency graph. See THIRD_PARTY_NOTICES.md for affected packages and the alternative source baseline. No FUTO binaries or package sources are to be included in Saveium artifacts.
+
+## 2026-12-08 — license separation and S2 continuation
+
+FUTO Backups removed physically, clean lockfile and dependency installation verified, server/web compiled, 133 affected server tests passing (see `docs/saveium/futo-removal-verification.md`). Draft PR #5 establishes the baseline and #6 isolates the removal. The remaining commercial distribution clearance, isolated container/restore and mobile test gates are open. Update checks and download links are being scoped to this repository. No deployment, publication or infrastructure changes.

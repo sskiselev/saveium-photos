@@ -355,7 +355,7 @@ const getEnv = (): EnvData => {
     licensePublicKey: isProd ? productionKeys : stagingKeys,
 
     versionCheck: {
-      url: isProd ? 'https://version.immich.cloud/version' : 'https://version.dev.immich.cloud/version',
+      url: 'https://api.github.com/repos/sskiselev/saveium-photos/releases?per_page=50',
     },
 
     network: {

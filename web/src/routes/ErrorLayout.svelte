@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SaveiumLogo from '#lib/components/SaveiumLogo.svelte';
   import { copyToClipboard } from '#lib/utils.ts';
   import {
     Card,
@@ -9,7 +10,6 @@
     Icon,
     IconButton,
     Link,
-    Logo,
     Text,
     VStack,
   } from '@immich/ui';
@@ -35,7 +35,7 @@
   <section>
     <div class="flex place-items-center border-b px-6 py-4 dark:border-b-immich-dark-gray">
       <Link href="/photos">
-        <Logo variant="inline" />
+        <SaveiumLogo variant="inline" />
       </Link>
     </div>
   </section>
@@ -72,7 +72,7 @@
               <Text size="small" class="text-center">{$t('get_help')}</Text>
             </VStack>
           </Link>
-          <Link href="https://github.com/immich-app/immich/releases" class="flex grow basis-0 justify-center">
+          <Link href="https://github.com/sskiselev/saveium-photos/releases" class="flex grow basis-0 justify-center">
             <VStack>
               <Icon icon={mdiPartyPopper} size="24" />
               <Text size="small" class="text-center">{$t('read_changelog')}</Text>
