@@ -1,0 +1,83 @@
+name: Saveium Photos isolated validation
+
+# Manual only. No upstream store credentials, self-hosted runner, deployment, or release.
+on:
+  workflow_dispatch:
+    inputs:
+      android:
+        description: Build a debug APK on the isolated runner (do not publish)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    if: github.repository == 'sskiselev/saveium-photos'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Static license and mobile identity gate
+        run: |
+          if grep -Ei '@futo-org|backups-orchestrator|restic-wrapper|Source First License' pnpm-lock.yaml; then exit 1; fi
+          if grep -Ei 'ghcr.io/(futo-org|immich-app/futo-backups)|restic-proxy' server/Dockerfile server/Dockerfile.dev; then exit 1; fi
+          python3 docs/saveium/check-mobile-identity.py
+      - uses: jdx/mise-action@2d8d4cafcbd33be2ea37d2b6f5ad595363d1f1ca
+        with:
+          version: 2026.10.5
+          install_args: --locked node pnpm
+          persist_github_token: false
+      - name: Install locked dependencies and compile
+        run: |
+          mise exec node pnpm -- pnpm install --frozen-lockfile
+          test -z "$(find node_modules/.pnpm -maxdepth 1 -iname '*futo*' -print)"
+          mise exec node pnpm -- pnpm --filter @immich/sdk build
+          mise exec node pnpm -- pnpm --filter @immich/plugin-sdk build
+          mise exec node pnpm -- pnpm --filter immich build
+          mise exec node pnpm -- pnpm --filter immich-web build
+      - name: Targeted server regression tests
+        run: |
+          mise exec node pnpm -- pnpm --filter immich test --run \
+            src/services/database-backup.service.spec.ts \
+            src/services/server.service.spec.ts \
+            src/services/system-config.service.spec.ts \
+            src/maintenance/maintenance-worker.service.spec.ts \
+            src/services/storage.service.spec.ts \
+            src/services/version.service.spec.ts \
+            src/services/auth.service.spec.ts \
+            src/services/saveium-passkey.spec.ts \
+            src/services/maintenance.service.spec.ts \
+            src/services/cli.service.spec.ts \
+            src/services/notification-admin.service.spec.ts \
+            src/services/shared-link.service.spec.ts
+
+  android-debug:
+    if: github.repository == 'sskiselev/saveium-photos' && inputs.android
+    needs: source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@2d8d4cafcbd33be2ea37d2b6f5ad595363d1f1ca
+        with:
+          version: 2026.10.5
+          working_directory: mobile
+          install_args: --locked node pnpm java rust aqua:flutter/flutter npm:@openapitools/openapi-generator-cli
+          persist_github_token: false
+      - name: Restore locked workspace dependencies
+        run: mise exec node pnpm -- pnpm install --frozen-lockfile
+      - name: Prepare mobile code
+        working-directory: mobile
+        run: |
+          mise run install:ci
+          mise run codegen
+      - name: Build disposable debug APK
+        working-directory: mobile
+        run: mise exec -- flutter build apk --debug
+      # No artifact publication until the complete platform dependency review is done.

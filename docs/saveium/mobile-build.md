@@ -33,3 +33,5 @@ The current Linux execution environment contains Java but lacks Flutter/Dart, An
 ## Test evidence
 
 The static identity/resource check passed. The S3 server/web application compilation passed, as did the targeted 12-file server suite (309 passed, one skipped). See `futo-removal-verification.md` for the precise scope. This is not a mobile build or runtime acceptance result.
+
+A manual-only GitHub Actions validation workflow is prepared at `.github/workflows/saveium-validation.yml`. It pins checkout/mise actions, uses GitHub-hosted runners and read-only content permission, has no store credentials and never publishes APKs. Android debug build is opt-in. The workflow has not been executed: the fork's existing upstream Actions configuration must not be enabled indiscriminately, and the proposed workflow is on a draft branch. Review before enabling/running; no account or repository settings were changed.
