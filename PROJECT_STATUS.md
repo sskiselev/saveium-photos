@@ -5,7 +5,7 @@ Checkpoint: 2026-12-08. Development only, not a release.
 | Stage | Status |
 | --- | --- |
 | S1 | Public upstream fork created; official stable tag, SHA and remote baseline branch verified; initial license inventory prepared; commercial release blocked by Source First License 1.1 packages. |
-| S2 | Pending complete branding, third-party links and release-channel audit. |
+| S2 | First local source pass implemented (web logo, metadata, translations, ordinary email templates, initial about/support). Static checks passed; no full build or visual acceptance. See docs/saveium/branding-first-pass.md. |
 | S3 | Pending independent mobile identity and native integration checks. |
 | S4 | Pending isolated server image build and Android APK. |
 | S5 | Pending iOS source changes and macOS/Xcode/Apple Developer provisioning. |
