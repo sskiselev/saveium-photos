@@ -21,3 +21,21 @@ Saveium Photos is an independently modified software project based on Immich. Co
 Generate SBOMs and complete copyright/license texts from resolved build artifacts; verify each downloaded model's model card and explicit license. Record each artifact's source, revision and complete corresponding source, including applicable build/install scripts, and provide an easily discoverable source link to network users and recipients. Preserve license and attribution; record modifications and dates. Review AGPL and Apple distribution terms separately with qualified counsel. No third-party mark should be used to imply endorsement. Do not treat AGPL as automatic permission to redistribute every dependency/model/logo.
 
 Public repository: https://github.com/sskiselev/saveium-photos . Upstream: https://github.com/immich-app/immich . Final release source link must point to exact shipped revision, not merely a moving repository branch.
+
+## Critical finding: restricted FUTO Backups dependencies
+
+The upstream v3.4.2 server/web dependency graph installs these three exact package versions:
+
+- `@futo-org/backups-orchestrator-api@1.18.1`
+- `@futo-org/backups-orchestrator-ui@1.18.1`
+- `@futo-org/backups-api-client@1.18.1`
+
+Each package manifest declares **Source First License 1.1**. The first two installed LICENSE files were identical, SHA-256 `8aa9329fd0d377865d12828eda7a94fafbc834b3ae44da60a62525744a5ab050`. The terms limit use/modification and redistribution to noncommercial circumstances; they do not establish rights for the anticipated commercial Saveium product. This is a material release blocker. The separate `@futo-org/restic-wrapper@1.9.0` declares MIT, which does not resolve the other packages' restrictions. `@immich/ui` declares MIT.
+
+The public upstream repository is AGPL, but its dependency graph is not wholly AGPL. Official FUTO documentation identifies the new cloud backup feature as available starting at Immich v3.4.0: https://docs.futo.cloud/getting-started/immich . See also https://futo.tech/source-first .
+
+The dependency installation completed before the license inspection; the in-progress build was interrupted as soon as the restriction was identified. No binary or bundled FUTO code will be distributed. Keep these libraries out of future commercial-purpose builds unless counsel confirms a suitable separate grant.
+
+The recommended next work is separately reviewed removal of the FUTO cloud orchestrator integration from the AGPL source/build graph, preserving all ordinary local photo backup and database dump/restore paths. Do not copy, modify or bypass the restricted modules themselves. In case separation is not accepted, reevaluate the official v3.3.6 source baseline, commit `587f549f46f1cd1822a06e16dcccecef04ea4565`: its server/web package manifests and pnpm lockfile have no @futo-org dependencies. That alternative needs a review of intervening fixes and a complete dependency/license inventory, not automatic acceptance.
+
+The file `docs/saveium/js-license-metadata.csv` records 1,548 unique resolved package/version/declared-license observations from the local JS dependency install. This is manifest metadata, not an exhaustive SBOM or a legal opinion. Eight packages have no declared license field; their LICENSE/notices and actual distribution graph need verification. Python, native and mobile dependencies/models/fonts remain separate audit gates.

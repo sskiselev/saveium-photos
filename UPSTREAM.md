@@ -3,7 +3,7 @@
 - Canonical upstream: https://github.com/immich-app/immich
 - Selected stable release as checked on 2026-12-08: [v3.4.2](https://github.com/immich-app/immich/releases/tag/v3.4.2)
 - Exact commit: `b6b4b80df113656bfa4872cab31c7319e89438a9`
-- Intended immutable baseline branch: `saveium/base-v3.4.2`
+- Verified immutable baseline branch: `saveium/base-v3.4.2`
 - Product source: https://github.com/sskiselev/saveium-photos (public GitHub fork).
 - Upstream compatibility version is 3.4.2. Do not increment it solely to change Saveium branding. Assign a distinct artifact revision at the first built release.
 - The upstream branch `main` is not a tested product branch. No merge or deployment without approval.
