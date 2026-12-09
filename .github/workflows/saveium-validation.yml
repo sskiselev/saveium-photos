@@ -3,7 +3,7 @@ name: Saveium Photos isolated validation
 # No upstream store credentials, self-hosted runner, deployment, or release.
 on:
   pull_request:
-    branches: ['s2/branding-and-release']
+    branches: ['s2/branding-and-release', 's3/mobile-identity']
   workflow_dispatch:
     inputs:
       android:
@@ -81,25 +81,93 @@ jobs:
           working_directory: mobile
           install_args: --locked node pnpm java rust aqua:flutter/flutter npm:@openapitools/openapi-generator-cli
           persist_github_token: false
+      - name: Prepare Android QA signing
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 's3/mobile-identity' || github.head_ref == 'design/android-brandbook-v2-3')
+        shell: bash
+        env:
+          QA_DEBUG_KEYSTORE_BASE64: ${{ secrets.SAVEIUM_QA_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$QA_DEBUG_KEYSTORE_BASE64" ]]; then
+            echo "::error::Permanent QA key unavailable. Refusing QA APK publication."
+            exit 1
+          fi
+          umask 077
+          temp=$(mktemp -d "$RUNNER_TEMP/saveium-qa-preflight.XXXXXXXX")
+          trap 'rm -rf -- "$temp"' EXIT
+          printf '%s' "$QA_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$temp/debug.keystore"
+          keytool -list -keystore "$temp/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK not found}}"
+          signer="$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$signer"
+          expected="270b14825f87cabdc34356e86746661a6952067c829a448b5ccb30169a9e6184"
+          actual=$(keytool -exportcert -keystore "$temp/debug.keystore" -storepass android -alias androiddebugkey | sha256sum | awk '{print $1}')
+          if [[ "$actual" != "$expected" ]]; then
+            echo "::error::QA certificate does not match the approved signing key."
+            exit 1
+          fi
+          echo "QA_CERT_SHA256=$expected" >> "$GITHUB_ENV"
+          echo "QA_SIGNING=permanent" >> "$GITHUB_ENV"
+          echo "Permanent QA certificate SHA-256: $actual"
       - name: Restore locked workspace dependencies
         run: mise exec node pnpm -- pnpm install --frozen-lockfile
-      - name: Fetch pinned OpenAPI Generator with retry
+      - name: Restore pinned OpenAPI Generator cache
+        id: openapi-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/saveium-openapi
+          key: saveium-openapi-jar-v1-${{ hashFiles('open-api/openapitools.json') }}
+      - name: Fetch and verify pinned OpenAPI Generator
         working-directory: open-api
         shell: bash
         run: |
           set -euo pipefail
           expected=$(python3 -c 'import json; print(json.load(open("openapitools.json"))["generator-cli"]["version"])')
-          for delay in 15 30 60 120 0; do
-            if timeout 120s mise exec -- openapi-generator-cli version > "$RUNNER_TEMP/openapi-version.log" 2>&1 &&
-               grep -Fxq "$expected" "$RUNNER_TEMP/openapi-version.log"; then
-              cat "$RUNNER_TEMP/openapi-version.log"
-              exit 0
-            fi
-            tail -c 4000 "$RUNNER_TEMP/openapi-version.log"
-            if [ "$delay" -eq 0 ]; then exit 1; fi
-            echo "OpenAPI Generator unavailable; retry in ${delay}s"
-            sleep "$delay"
-          done
+          [[ "$expected" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          storage="$RUNNER_TEMP/saveium-openapi"
+          mkdir -p "$storage"
+          jar="$storage/$expected.jar"
+          verify_jar() {
+            local file="$1" checksum
+            [[ -s "$file" && -s "$jar.sha1" ]] || return 1
+            checksum=$(awk 'NR == 1 {print $1}' "$jar.sha1")
+            [[ "$checksum" =~ ^[[:xdigit:]]{40}$ ]] || return 1
+            printf '%s  %s\n' "$checksum" "$file" | sha1sum --check --strict
+          }
+          if ! verify_jar "$jar"; then
+            rm -f "$jar" "$jar.part" "$jar.sha1"
+            artifact="org/openapitools/openapi-generator-cli/$expected/openapi-generator-cli-$expected.jar"
+            for base in "https://maven-central.storage-download.googleapis.com/maven2" "https://repo.maven.apache.org/maven2"; do
+              url="$base/$artifact"
+              echo "Fetching pinned generator from $base"
+              if curl --fail --show-error --silent --location --retry 2 --connect-timeout 20 --max-time 60 "$url.sha1" -o "$jar.sha1" &&
+                 curl --fail --show-error --silent --location --retry 2 --connect-timeout 20 --max-time 180 "$url" -o "$jar.part" &&
+                 verify_jar "$jar.part"; then
+                mv "$jar.part" "$jar"
+                break
+              fi
+              rm -f "$jar.part" "$jar.sha1"
+            done
+          fi
+          verify_jar "$jar"
+          mise exec -- java -jar "$jar" version | tee "$RUNNER_TEMP/openapi-java-version.log"
+          grep -Fxq "$expected" "$RUNNER_TEMP/openapi-java-version.log"
+          python3 - "$storage" <<'PYTHON'
+          import json, sys
+          from pathlib import Path
+          config = Path("openapitools.json")
+          data = json.loads(config.read_text())
+          data["generator-cli"]["storageDir"] = sys.argv[1]
+          config.write_text(json.dumps(data, indent=2) + "\n")
+          PYTHON
+          mise exec -- openapi-generator-cli version | tee "$RUNNER_TEMP/openapi-version.log"
+          grep -Fxq "$expected" "$RUNNER_TEMP/openapi-version.log"
+      - name: Save verified OpenAPI Generator cache
+        if: steps.openapi-cache.outputs.cache-hit != 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/saveium-openapi
+          key: saveium-openapi-jar-v1-${{ hashFiles('open-api/openapitools.json') }}
       - name: Prepare mobile code
         working-directory: mobile
         run: |
@@ -107,15 +175,66 @@ jobs:
           mise run codegen
       - name: Inspect resolved Dart and native lockfile dependencies
         run: python3 docs/saveium/check-mobile-dependencies.py --installed
+      - name: Verify original SAVEIUM artwork
+        if: github.event_name == 'pull_request' && github.head_ref == 'design/android-brandbook-v2-3'
+        run: python3 docs/saveium/check-brand-assets.py
       - name: Run Dart analyzer
         working-directory: mobile
         run: mise run analyze:dart
       - name: Validate remote image decoding regression
         working-directory: mobile
         run: mise exec -- flutter test test/infrastructure/loaders/remote_image_request_test.dart
-      - name: Build disposable debug APK
+      - name: Verify brand theme contrast
+        if: github.event_name == 'pull_request' && github.head_ref == 'design/android-brandbook-v2-3'
         working-directory: mobile
-        run: mise exec -- flutter build apk --debug
+        run: mise exec -- flutter test test/theme/saveium_brand_theme_test.dart
+      - name: Verify continuous timeline geometry and dates
+        working-directory: mobile
+        run: mise exec -- flutter test test/presentation/widgets/timeline/continuous_timeline_test.dart
+      - name: Build Android debug APK
+        working-directory: mobile
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_HEAD_REF" == "design/android-brandbook-v2-3" ]]; then
+            build_name="3.4.2-brandbook.2.${GITHUB_RUN_NUMBER}"
+            build_number=$((3040300 + GITHUB_RUN_NUMBER))
+            filename="Saveium-Photos-brandbook-v2.3-qa-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}.apk"
+            echo "QA_BUILD_NAME=$build_name" >> "$GITHUB_ENV"
+            echo "QA_BUILD_NUMBER=$build_number" >> "$GITHUB_ENV"
+            echo "QA_APK_NAME=$filename" >> "$GITHUB_ENV"
+            mise exec -- flutter build apk --debug --build-name="$build_name" --build-number="$build_number"
+          else
+            echo "QA_APK_NAME=Saveium-Photos-debug.apk" >> "$GITHUB_ENV"
+            mise exec -- flutter build apk --debug
+          fi
+      - name: Sign compiled APK with permanent QA key
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 's3/mobile-identity' || github.head_ref == 'design/android-brandbook-v2-3')
+        working-directory: mobile
+        shell: bash
+        env:
+          QA_DEBUG_KEYSTORE_BASE64: ${{ secrets.SAVEIUM_QA_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          test "${QA_SIGNING:-}" = permanent
+          test -n "$QA_DEBUG_KEYSTORE_BASE64"
+          umask 077
+          temp=$(mktemp -d "$RUNNER_TEMP/saveium-qa-sign.XXXXXXXX")
+          trap 'rm -rf -- "$temp"' EXIT
+          printf '%s' "$QA_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$temp/debug.keystore"
+          actual=$(keytool -exportcert -keystore "$temp/debug.keystore" -storepass android -alias androiddebugkey | sha256sum | awk '{print $1}')
+          test "$actual" = "${QA_CERT_SHA256:?Missing approved QA fingerprint}"
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK not found}}"
+          signer="$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$signer"
+          apk=build/app/outputs/flutter-apk/app-debug.apk
+          test -s "$apk"
+          "$signer" sign --ks "$temp/debug.keystore" --ks-type JKS --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out "$temp/app-signed.apk" "$apk"
+          "$signer" verify --verbose --print-certs "$temp/app-signed.apk" | tee "$temp/signing.txt"
+          actual=$(awk '/certificate SHA-256 digest:/ {print $NF}' "$temp/signing.txt" | sort -u)
+          test "$actual" = "$QA_CERT_SHA256"
+          mv "$temp/app-signed.apk" "$apk"
+          echo "Explicit permanent QA signing verified: $actual"
       - name: Verify the Android APK and resolved runtime dependencies
         working-directory: mobile
         shell: bash
@@ -127,25 +246,52 @@ jobs:
           signer="$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           aapt="$(find "$sdk/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           test -x "$signer" && test -x "$aapt"
-          "$signer" verify --verbose "$apk"
+          "$signer" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/saveium-apk-signing.txt"
+          if [[ "${QA_SIGNING:-}" == permanent ]]; then
+            actual=$(awk '/certificate SHA-256 digest:/ {print $NF}' "$RUNNER_TEMP/saveium-apk-signing.txt" | sort -u)
+            if [[ "$actual" != "${QA_CERT_SHA256:?Missing approved QA fingerprint}" ]]; then
+              echo "::error::APK certificate does not match the permanent QA signing key."
+              exit 1
+            fi
+            echo "APK permanent signing certificate verified: $actual"
+          fi
           "$aapt" dump badging "$apk" > "$RUNNER_TEMP/saveium-apk-badging.txt"
           grep -E "^(package:|application-label:)" "$RUNNER_TEMP/saveium-apk-badging.txt"
           grep -F "package: name='com.saveium.photos.debug'" "$RUNNER_TEMP/saveium-apk-badging.txt"
           grep -F "application-label:'Saveium Photos'" "$RUNNER_TEMP/saveium-apk-badging.txt"
+          if [[ "$GITHUB_HEAD_REF" == "design/android-brandbook-v2-3" ]]; then
+            grep -F "versionCode='$QA_BUILD_NUMBER'" "$RUNNER_TEMP/saveium-apk-badging.txt"
+            grep -F "versionName='$QA_BUILD_NAME-DEBUG'" "$RUNNER_TEMP/saveium-apk-badging.txt"
+          fi
           (cd android && mise exec -- ./gradlew --no-daemon --offline :app:dependencies --configuration debugRuntimeClasspath) \
             | tee "$RUNNER_TEMP/saveium-android-runtime.txt"
           if grep -Ei 'futo[-_ ]?backups|@?futo-org|backups-orchestrator|restic-wrapper|restic-proxy|source first license| FAILED' "$RUNNER_TEMP/saveium-android-runtime.txt"; then exit 1; fi
           python3 - "$apk" <<'PYTHON'
-          import re, sys, zipfile
+          import os, re, sys, zipfile
           with zipfile.ZipFile(sys.argv[1]) as apk:
               names = apk.namelist()
               restricted = re.compile(r'futo[-_ ]?backups|@?futo-org|backups-orchestrator|restic-wrapper|restic-proxy', re.I)
               assert not any(restricted.search(name) for name in names), 'Restricted component name in APK'
               print(f'APK entry inventory: {len(names)} files; no known restricted names')
+              if os.environ.get('GITHUB_HEAD_REF') == 'design/android-brandbook-v2-3':
+                  import hashlib
+                  from pathlib import Path
+                  sources = sorted(Path('assets').glob('saveium-icon-*.svg'))
+                  assert len(sources) == 120
+                  sources += sorted(Path('assets').glob('saveium-v2-3-*.svg'))
+                  sources += [Path('assets') / name for name in (
+                      'saveium-icons.svg', 'immich-logo.png',
+                      'immich-splash.png', 'immich-splash-android12.png',
+                  )]
+                  for source in sources:
+                      entry = f'assets/flutter_assets/{source.as_posix()}'
+                      assert entry in names, entry
+                      assert hashlib.sha256(apk.read(entry)).digest() == hashlib.sha256(source.read_bytes()).digest(), entry
+                  print(f'Branded assets verified in APK: {len(sources)}')
           PYTHON
       # Temporary QA artifact approved for authenticated GitHub users (public fork).
       - name: Prepare verified Android QA APK
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 's3/mobile-identity'
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 's3/mobile-identity' || github.head_ref == 'design/android-brandbook-v2-3')
         working-directory: mobile
         shell: bash
         run: |
@@ -154,22 +300,41 @@ jobs:
           transfer="$RUNNER_TEMP/saveium-android-qa"
           mkdir -p "$transfer"
           test -s "$apk"
-          cp "$apk" "$transfer/Saveium-Photos-debug.apk"
-          cmp "$apk" "$transfer/Saveium-Photos-debug.apk"
+          test "${QA_SIGNING:-}" = permanent
+          test "${QA_CERT_SHA256:-}" = "270b14825f87cabdc34356e86746661a6952067c829a448b5ccb30169a9e6184"
+          filename="${QA_APK_NAME:?Missing QA filename}"
+          cp "$apk" "$transfer/$filename"
+          cmp "$apk" "$transfer/$filename"
+          {
+            echo "Commit: $(git rev-parse HEAD)"
+            echo "CI run: $GITHUB_RUN_ID / attempt $GITHUB_RUN_ATTEMPT"
+            echo "Signing: ${QA_SIGNING:-runner-debug}"
+            echo "APK bytes: $(wc -c < "$apk")"
+            grep -F 'certificate SHA-256 digest:' "$RUNNER_TEMP/saveium-apk-signing.txt"
+            grep -E "^(package:|application-label:)" "$RUNNER_TEMP/saveium-apk-badging.txt"
+          } > "$transfer/build-info.txt"
           cd "$transfer"
-          sha256sum Saveium-Photos-debug.apk > Saveium-Photos-debug.apk.sha256
-          sha256sum -c Saveium-Photos-debug.apk.sha256
-      - name: Retain verified Android QA APK
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 's3/mobile-identity'
+          sha256sum "$filename" > "$filename.sha256"
+          sha256sum -c "$filename.sha256"
+      - name: Retain Android QA verification metadata
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 's3/mobile-identity' || github.head_ref == 'design/android-brandbook-v2-3')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: saveium-photos-android-qa
+          name: saveium-photos-android-qa-metadata-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            ${{ runner.temp }}/saveium-android-qa/Saveium-Photos-debug.apk
-            ${{ runner.temp }}/saveium-android-qa/Saveium-Photos-debug.apk.sha256
+            ${{ runner.temp }}/saveium-android-qa/*.apk.sha256
+            ${{ runner.temp }}/saveium-android-qa/build-info.txt
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
+      - name: Retain verified Android QA APK without ZIP
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 's3/mobile-identity' || github.head_ref == 'design/android-brandbook-v2-3')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: ${{ runner.temp }}/saveium-android-qa/${{ env.QA_APK_NAME }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 1
 
   ios-simulator:
     # iOS validation is deferred until the Android stage is accepted.

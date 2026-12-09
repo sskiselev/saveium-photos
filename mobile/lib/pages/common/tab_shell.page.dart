@@ -16,6 +16,7 @@ import 'package:immich_mobile/providers/infrastructure/readonly_mode.provider.da
 import 'package:immich_mobile/providers/search/search_input_focus.provider.dart';
 import 'package:immich_mobile/providers/tab.provider.dart';
 import 'package:immich_mobile/routing/router.dart';
+import 'package:immich_mobile/widgets/common/saveium_nav_icon.dart';
 
 @RoutePage()
 class TabShellPage extends ConsumerStatefulWidget {
@@ -34,25 +35,25 @@ class _TabShellPageState extends ConsumerState<TabShellPage> {
     final navigationDestinations = [
       NavigationDestination(
         label: context.t.photos,
-        icon: const Icon(Icons.photo_library_outlined),
-        selectedIcon: Icon(Icons.photo_library, color: context.primaryColor),
+        icon: const SaveiumNavIcon('photo'),
+        selectedIcon: SaveiumNavIcon('photo', color: context.primaryColor),
       ),
       NavigationDestination(
         label: context.t.search,
-        icon: const Icon(Icons.search_rounded),
-        selectedIcon: Icon(Icons.search, color: context.primaryColor),
+        icon: const SaveiumNavIcon('search'),
+        selectedIcon: SaveiumNavIcon('search', color: context.primaryColor),
         enabled: !isReadonlyModeEnabled,
       ),
       NavigationDestination(
         label: context.t.albums,
-        icon: const Icon(Icons.photo_album_outlined),
-        selectedIcon: Icon(Icons.photo_album_rounded, color: context.primaryColor),
+        icon: const SaveiumNavIcon('albums'),
+        selectedIcon: SaveiumNavIcon('albums', color: context.primaryColor),
         enabled: !isReadonlyModeEnabled,
       ),
       NavigationDestination(
         label: context.t.library$,
-        icon: const Icon(Icons.space_dashboard_outlined),
-        selectedIcon: Icon(Icons.space_dashboard_rounded, color: context.primaryColor),
+        icon: const SaveiumNavIcon('folder'),
+        selectedIcon: SaveiumNavIcon('folder', color: context.primaryColor),
         enabled: !isReadonlyModeEnabled,
       ),
     ];
@@ -78,7 +79,7 @@ class _TabShellPageState extends ConsumerState<TabShellPage> {
 
     return AutoTabsRouter(
       routes: const [MainTimelineRoute(), SearchRoute(), AlbumsRoute(), LibraryRoute()],
-      duration: const Duration(milliseconds: 600),
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 200),
       transitionBuilder: (context, child, animation) => FadeTransition(opacity: animation, child: child),
       builder: (context, child) {
         final tabsRouter = AutoTabsRouter.of(context);

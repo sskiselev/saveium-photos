@@ -9,9 +9,11 @@ import 'package:immich_mobile/domain/models/timeline.model.dart';
 import 'package:immich_mobile/domain/utils/event_stream.dart';
 import 'package:immich_mobile/extensions/asyncvalue_extensions.dart';
 import 'package:immich_mobile/extensions/build_context_extensions.dart';
+import 'package:immich_mobile/extensions/datetime_extensions.dart';
 import 'package:immich_mobile/presentation/widgets/action_buttons/download_status_floating_button.widget.dart';
 import 'package:immich_mobile/presentation/widgets/bottom_sheet/general_bottom_sheet.widget.dart';
 import 'package:immich_mobile/presentation/widgets/timeline/constants.dart';
+import 'package:immich_mobile/presentation/widgets/timeline/fixed/segment.model.dart';
 import 'package:immich_mobile/presentation/widgets/timeline/multi_select_status_button.widget.dart';
 import 'package:immich_mobile/presentation/widgets/timeline/scrubber.widget.dart';
 import 'package:immich_mobile/presentation/widgets/timeline/segment.model.dart';
@@ -28,6 +30,7 @@ import 'package:immich_mobile/utils/debounce.dart';
 import 'package:immich_mobile/widgets/common/immich_sliver_app_bar.dart';
 import 'package:immich_mobile/widgets/common/mesmerizing_sliver_app_bar.dart';
 import 'package:immich_mobile/widgets/common/selection_sliver_app_bar.dart';
+import 'package:intl/intl.dart';
 
 class Timeline extends ConsumerWidget {
   const Timeline({
@@ -214,8 +217,9 @@ class _SliverTimelineState extends ConsumerState<_SliverTimeline> with WidgetsBi
         final assetIndexInSegment = _restoreAssetIndex! - targetSegment.firstAssetIndex;
         final newColumnCount = ref.read(timelineArgsProvider).columnCount;
         final rowIndexInSegment = (assetIndexInSegment / newColumnCount).floor();
-        final targetRowIndex = targetSegment.firstIndex + 1 + rowIndexInSegment;
-        final targetOffset = targetSegment.indexToLayoutOffset(targetRowIndex);
+        final targetRowIndex = targetSegment.gridIndex + rowIndexInSegment;
+        final targetOffset = targetSegment.indexToLayoutOffset(targetRowIndex) +
+            (targetSegment is FixedSegment && targetSegment.dateIndex != null ? _leadingExtent : 0);
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
             _scrollController.jumpTo(targetOffset.clamp(0.0, _scrollController.position.maxScrollExtent));
@@ -230,14 +234,23 @@ class _SliverTimelineState extends ConsumerState<_SliverTimeline> with WidgetsBi
     EventStream.shared.emit(MultiSelectToggleEvent(isEnabled));
   }
 
+  double get _leadingExtent =>
+      (widget.topSliverWidgetHeight ?? 0.0) + (widget.appBar == null ? 0.0 : kToolbarHeight + context.padding.top);
+
   int? _getCurrentAssetIndex(List<Segment> segments) {
-    final currentOffset = _scrollController.offset.clamp(0.0, _scrollController.position.maxScrollExtent);
+    if (!_scrollController.hasClients) {
+      return null;
+    }
+    final first = segments.firstOrNull;
+    final continuous = first is FixedSegment && first.dateIndex != null;
+    final currentOffset = (_scrollController.offset - (continuous ? _leadingExtent : 0))
+        .clamp(0.0, _scrollController.position.maxScrollExtent);
     final segment = segments.findByOffset(currentOffset) ?? segments.lastOrNull;
     int? targetAssetIndex;
     if (segment != null) {
       final rowIndex = segment.getMinChildIndexForScrollOffset(currentOffset);
-      if (rowIndex > segment.firstIndex) {
-        final rowIndexInSegment = rowIndex - (segment.firstIndex + 1);
+      if (rowIndex >= segment.gridIndex) {
+        final rowIndexInSegment = rowIndex - segment.gridIndex;
         final assetsPerRow = ref.read(timelineArgsProvider).columnCount;
         final assetIndexInSegment = rowIndexInSegment * assetsPerRow;
         targetAssetIndex = segment.firstAssetIndex + assetIndexInSegment;
@@ -284,8 +297,23 @@ class _SliverTimelineState extends ConsumerState<_SliverTimeline> with WidgetsBi
   }
 
   void _scrollToDate(DateTime date) {
+    if (!_scrollController.hasClients) {
+      return;
+    }
     final asyncSegments = ref.read(timelineSegmentProvider);
     asyncSegments.whenData((segments) {
+      final first = segments.firstOrNull;
+      if (first is FixedSegment && first.dateIndex != null) {
+        final index = first.dateIndex!.firstAssetForDate(date);
+        if (index != null) {
+          unawaited(_scrollController.animateTo(
+            (first.assetOffset(index) + _leadingExtent).clamp(0.0, _scrollController.position.maxScrollExtent),
+            duration: const Duration(milliseconds: 500),
+            curve: Curves.easeInOut,
+          ));
+        }
+        return;
+      }
       // Find the segment that contains assets from the target date
       final targetSegment = segments.firstWhereOrNull((segment) {
         if (segment.bucket is TimeBucket) {
@@ -358,6 +386,8 @@ class _SliverTimelineState extends ConsumerState<_SliverTimeline> with WidgetsBi
               onLoading: widget.loadingWidget != null ? () => widget.loadingWidget! : null,
               onData: (segments) {
                 final childCount = (segments.lastOrNull?.lastIndex ?? -1) + 1;
+                final first = segments.firstOrNull;
+                final continuous = first is FixedSegment && first.dateIndex != null;
                 final double appBarExpandedHeight = widget.appBar != null && widget.appBar is MesmerizingSliverAppBar
                     ? 200
                     : 0;
@@ -387,6 +417,8 @@ class _SliverTimelineState extends ConsumerState<_SliverTimeline> with WidgetsBi
                           else if (widget.appBar != null)
                             widget.appBar!,
                           if (widget.topSliverWidget != null) widget.topSliverWidget!,
+                          if (first is FixedSegment && first.dateIndex != null)
+                            _ContinuousDateHeader(segment: first),
                           SliverSegmentedList(
                             segments: segments,
                             delegate: SliverChildBuilderDelegate(
@@ -416,7 +448,9 @@ class _SliverTimelineState extends ConsumerState<_SliverTimeline> with WidgetsBi
                           timelineHeight: maxHeight,
                           topPadding: topPadding,
                           bottomPadding: scrubberBottomPadding,
-                          monthSegmentSnappingOffset: widget.topSliverWidgetHeight ?? 0 + appBarExpandedHeight,
+                          monthSegmentSnappingOffset: continuous
+                              ? _leadingExtent
+                              : (widget.topSliverWidgetHeight ?? 0) + appBarExpandedHeight,
                           hasAppBar: widget.appBar != null,
                           child: grid,
                         );
@@ -453,4 +487,59 @@ class _SliverTimelineState extends ConsumerState<_SliverTimeline> with WidgetsBi
       ),
     );
   }
+}
+
+class _ContinuousDateHeader extends StatelessWidget {
+  final FixedSegment segment;
+
+  const _ContinuousDateHeader({required this.segment});
+
+  @override
+  Widget build(BuildContext context) {
+    final dates = segment.dateIndex!;
+    return SliverLayoutBuilder(
+      builder: (context, constraints) {
+        final row = (constraints.scrollOffset / segment.mainAxisExtend).floor();
+        final index = (row * segment.columnCount).clamp(0, dates.assetCount - 1);
+        final date = dates.dateAt(index)!;
+        final label = DateFormat.yMMMd(resolvedDateTimeLocale()).format(date);
+        return SliverPersistentHeader(
+          pinned: true,
+          delegate: _ContinuousDateHeaderDelegate(label),
+        );
+      },
+    );
+  }
+}
+
+class _ContinuousDateHeaderDelegate extends SliverPersistentHeaderDelegate {
+  final String label;
+
+  const _ContinuousDateHeaderDelegate(this.label);
+
+  @override
+  double get minExtent => 36;
+
+  @override
+  double get maxExtent => 36;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => Material(
+    color: Theme.of(context).colorScheme.surface,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.labelLarge,
+        ),
+      ),
+    ),
+  );
+
+  @override
+  bool shouldRebuild(covariant _ContinuousDateHeaderDelegate oldDelegate) => oldDelegate.label != label;
 }

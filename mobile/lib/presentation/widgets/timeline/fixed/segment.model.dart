@@ -10,6 +10,7 @@ import 'package:immich_mobile/domain/services/timeline.service.dart';
 import 'package:immich_mobile/extensions/build_context_extensions.dart';
 import 'package:immich_mobile/presentation/widgets/asset_viewer/asset_viewer.page.dart';
 import 'package:immich_mobile/presentation/widgets/images/thumbnail_tile.widget.dart';
+import 'package:immich_mobile/presentation/widgets/timeline/continuous_date_index.dart';
 import 'package:immich_mobile/presentation/widgets/timeline/fixed/row.dart';
 import 'package:immich_mobile/presentation/widgets/timeline/header.widget.dart';
 import 'package:immich_mobile/presentation/widgets/timeline/segment.model.dart';
@@ -28,6 +29,7 @@ class FixedSegment extends Segment {
   final double tileHeight;
   final int columnCount;
   final double mainAxisExtend;
+  final ContinuousDateIndex? dateIndex;
 
   const FixedSegment({
     required super.firstIndex,
@@ -41,11 +43,31 @@ class FixedSegment extends Segment {
     required super.headerExtent,
     required super.spacing,
     required super.header,
+    super.hasHeaderSlot,
+    this.dateIndex,
   }) : assert(tileHeight != 0),
        mainAxisExtend = tileHeight + spacing;
 
   @override
+  Iterable<({DateTime date, double offset})> get dateAnchors sync* {
+    final dates = dateIndex;
+    if (dates == null) {
+      yield* super.dateAnchors;
+      return;
+    }
+    for (final entry in dates.entries) {
+      yield (date: entry.date, offset: gridOffset + (entry.firstAssetIndex ~/ columnCount) * mainAxisExtend);
+    }
+  }
+
+  double assetOffset(int assetIndex) =>
+      gridOffset + ((assetIndex - firstAssetIndex) ~/ columnCount) * mainAxisExtend;
+
+  @override
   double indexToLayoutOffset(int index) {
+    if (dateIndex != null && index > lastIndex) {
+      return endOffset;
+    }
     final relativeIndex = index - gridIndex;
     return relativeIndex < 0 ? startOffset : gridOffset + (mainAxisExtend * relativeIndex);
   }
@@ -56,7 +78,8 @@ class FixedSegment extends Segment {
     if (!adjustedOffset.isFinite || adjustedOffset < 0) {
       return firstIndex;
     }
-    return gridIndex + (adjustedOffset / mainAxisExtend).floor();
+    final index = gridIndex + (adjustedOffset / mainAxisExtend).floor();
+    return dateIndex == null ? index : index.clamp(firstIndex, lastIndex);
   }
 
   @override
@@ -65,17 +88,18 @@ class FixedSegment extends Segment {
     if (!adjustedOffset.isFinite || adjustedOffset < 0) {
       return firstIndex;
     }
-    return gridIndex + (adjustedOffset / mainAxisExtend).ceil() - 1;
+    final index = gridIndex + (adjustedOffset / mainAxisExtend).ceil() - 1;
+    return dateIndex == null ? index : index.clamp(firstIndex, lastIndex);
   }
 
   @override
   Widget builder(BuildContext context, int index) {
-    final rowIndexInSegment = index - (firstIndex + 1);
+    final rowIndexInSegment = index - gridIndex;
     final assetIndex = rowIndexInSegment * columnCount;
     final assetCount = bucket.assetCount;
     final numberOfAssets = math.min(columnCount, assetCount - assetIndex);
 
-    if (index == firstIndex) {
+    if (index < gridIndex) {
       return TimelineHeader(bucket: bucket, header: header, height: headerExtent, assetOffset: firstAssetIndex);
     }
 

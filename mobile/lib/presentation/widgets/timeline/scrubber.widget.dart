@@ -5,11 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:immich_mobile/constants/constants.dart';
-import 'package:immich_mobile/domain/models/timeline.model.dart';
 import 'package:immich_mobile/extensions/build_context_extensions.dart';
 import 'package:immich_mobile/extensions/datetime_extensions.dart';
 import 'package:immich_mobile/extensions/theme_extensions.dart';
 import 'package:immich_mobile/presentation/widgets/timeline/constants.dart';
+import 'package:immich_mobile/presentation/widgets/timeline/fixed/segment.model.dart';
 import 'package:immich_mobile/presentation/widgets/timeline/segment.model.dart';
 import 'package:immich_mobile/presentation/widgets/timeline/timeline.state.dart';
 import 'package:immich_mobile/providers/haptic_feedback.provider.dart';
@@ -59,18 +59,18 @@ List<_Segment> _buildSegments({required List<Segment> layoutSegments, required d
   const double offsetThreshold = 40.0;
 
   final segments = <_Segment>[];
-  if (layoutSegments.isEmpty || layoutSegments.first.bucket is! TimeBucket) {
+  if (layoutSegments.isEmpty || layoutSegments.last.endOffset <= 0) {
     return [];
   }
 
   final formatter = DateFormat.yMMM(resolvedDateTimeLocale());
   DateTime? lastDate;
   double lastOffset = -offsetThreshold;
-  for (final layoutSegment in layoutSegments) {
-    final scrollPercentage = layoutSegment.startOffset / layoutSegments.last.endOffset;
+  for (final anchor in layoutSegments.expand((segment) => segment.dateAnchors)) {
+    final scrollPercentage = anchor.offset / layoutSegments.last.endOffset;
     final startOffset = scrollPercentage * timelineHeight;
 
-    final date = (layoutSegment.bucket as TimeBucket).date;
+    final date = anchor.date;
     final label = formatter.format(date);
 
     final showSegment = lastOffset + offsetThreshold <= startOffset && (lastDate == null || date.year != lastDate.year);
@@ -134,7 +134,8 @@ class ScrubberState extends ConsumerState<Scrubber> with TickerProviderStateMixi
   void didUpdateWidget(covariant Scrubber oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    if (oldWidget.layoutSegments.lastOrNull?.endOffset != widget.layoutSegments.lastOrNull?.endOffset) {
+    if (oldWidget.layoutSegments != widget.layoutSegments || oldWidget.timelineHeight != widget.timelineHeight ||
+        oldWidget.topPadding != widget.topPadding || oldWidget.bottomPadding != widget.bottomPadding) {
       _segments = _buildSegments(layoutSegments: widget.layoutSegments, timelineHeight: _scrubberHeight);
       _monthCount = getMonthCount();
     }
@@ -293,28 +294,23 @@ class ScrubberState extends ConsumerState<Scrubber> with TickerProviderStateMixi
     setState(() {
       _thumbTopOffset = segment.startOffset;
 
-      final layoutSegmentIndex = _findLayoutSegmentIndex(segment);
-
-      if (layoutSegmentIndex >= 0) {
-        _scrollToLayoutSegment(layoutSegmentIndex);
+      final anchor = widget.layoutSegments.expand((layoutSegment) => layoutSegment.dateAnchors).firstWhereOrNull(
+        (anchor) => anchor.date.year == segment.date.year && anchor.date.month == segment.date.month,
+      );
+      if (anchor != null) {
+        _scrollToLayoutOffset(anchor.offset);
       }
     });
   }
 
-  int _findLayoutSegmentIndex(_Segment segment) {
-    return widget.layoutSegments.indexWhere((layoutSegment) {
-      final bucket = layoutSegment.bucket as TimeBucket;
-      return bucket.date.year == segment.date.year && bucket.date.month == segment.date.month;
-    });
-  }
-
-  void _scrollToLayoutSegment(int layoutSegmentIndex) {
-    final layoutSegment = widget.layoutSegments[layoutSegmentIndex];
+  void _scrollToLayoutOffset(double targetScrollOffset) {
     final maxScrollExtent = _scrollController.position.maxScrollExtent;
     final viewportHeight = _scrollController.position.viewportDimension;
-
-    final targetScrollOffset = layoutSegment.startOffset;
-    final centeredOffset = targetScrollOffset - (viewportHeight / 4) + 100 + (widget.monthSegmentSnappingOffset ?? 0.0);
+    final first = widget.layoutSegments.firstOrNull;
+    final continuous = first is FixedSegment && first.dateIndex != null;
+    final centeredOffset = targetScrollOffset +
+        (widget.monthSegmentSnappingOffset ?? 0.0) +
+        (continuous ? 0.0 : 100 - viewportHeight / 4);
 
     _scrollController.jumpTo(centeredOffset.clamp(0.0, maxScrollExtent));
   }

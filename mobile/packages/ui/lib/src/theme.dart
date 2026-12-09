@@ -19,6 +19,7 @@ class ImmichThemeProvider extends StatelessWidget {
         brightness: colorScheme.brightness,
         inputDecorationTheme: InputDecorationTheme(
           floatingLabelBehavior: FloatingLabelBehavior.always,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
           border: WidgetStateInputBorder.resolveWith((states) {
             final color = states.contains(WidgetState.error)
                 ? colorScheme.error
@@ -26,8 +27,8 @@ class ImmichThemeProvider extends StatelessWidget {
                 ? colorScheme.primary
                 : colorScheme.outline;
             return OutlineInputBorder(
-              borderSide: BorderSide(color: color),
-              borderRadius: const BorderRadius.all(Radius.circular(ImmichRadius.md)),
+              borderSide: BorderSide(color: color, width: states.contains(WidgetState.focused) ? 2 : 1),
+              borderRadius: const BorderRadius.all(Radius.circular(ImmichRadius.xs)),
             );
           }),
           labelStyle: WidgetStateTextStyle.resolveWith((states) {

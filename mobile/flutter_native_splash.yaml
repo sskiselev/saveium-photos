@@ -53,7 +53,7 @@ flutter_native_splash:
     image: assets/immich-splash-android12.png
 
     # Splash screen background color.
-    #color: "#42a5f5"
+    color: "#0D1B24"
 
     # App icon background color.
     #icon_background_color: "#111111"
@@ -65,7 +65,7 @@ flutter_native_splash:
     # apply when the device is in dark mode. If they are not specified, the app will use the
     # parameters from above.
     #image_dark: assets/android12splash-invert.png
-    #color_dark: "#042a49"
+    color_dark: "#0D1B24"
     #icon_background_color_dark: "#eeeeee"
 
   # The android, ios and web parameters can be used to disable generating a splash screen on a given
@@ -76,8 +76,8 @@ flutter_native_splash:
 
   # Platform specific images can be specified with the following parameters, which will override
   # the respective parameter.  You may specify all, selected, or none of these parameters:
-  #color_android: "#42a5f5"
-  #color_dark_android: "#042a49"
+  color_android: "#0D1B24"
+  color_dark_android: "#0D1B24"
   #color_ios: "#42a5f5"
   #color_dark_ios: "#042a49"
   #color_web: "#42a5f5"

@@ -46,7 +46,7 @@ class TimelineFactory {
 
   GroupAssetsBy get groupBy {
     final group = _settingsRepository.appConfig.timeline.groupAssetsBy;
-    // We do not support auto grouping in the new timeline yet, fallback to day grouping
+    // Continuous presentation still requires daily buckets for date navigation.
     return group == GroupAssetsBy.auto ? GroupAssetsBy.day : group;
   }
 

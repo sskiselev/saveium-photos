@@ -12,6 +12,7 @@ class ImmichTheme {
 
 ThemeData getThemeData({required ColorScheme colorScheme, required Locale locale}) {
   final isDark = colorScheme.brightness == Brightness.dark;
+  const controlShape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(4)));
 
   return ThemeData(
     useMaterial3: true,
@@ -57,9 +58,21 @@ ThemeData getThemeData({required ColorScheme colorScheme, required Locale locale
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: colorScheme.primary,
-        foregroundColor: isDark ? Colors.black87 : Colors.white,
+        foregroundColor: colorScheme.onPrimary,
+        minimumSize: const Size(44, 48),
+        shape: controlShape,
       ),
     ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(minimumSize: const Size(44, 48), shape: controlShape),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(minimumSize: const Size(44, 48), shape: controlShape),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(minimumSize: const Size(44, 44), shape: controlShape),
+    ),
+    dividerTheme: DividerThemeData(color: colorScheme.outlineVariant),
     chipTheme: const ChipThemeData(side: BorderSide.none),
     sliderTheme: const SliderThemeData(
       trackHeight: 12,
@@ -68,22 +81,25 @@ ThemeData getThemeData({required ColorScheme colorScheme, required Locale locale
     ),
     bottomNavigationBarTheme: const BottomNavigationBarThemeData(type: BottomNavigationBarType.fixed),
     popupMenuTheme: const PopupMenuThemeData(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(4))),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: isDark ? colorScheme.surfaceContainer : colorScheme.surface,
+      indicatorColor: colorScheme.secondaryContainer,
+      indicatorShape: controlShape,
       labelTextStyle: const WidgetStatePropertyAll(
         TextStyle(fontSize: 14, fontWeight: FontWeight.w500, overflow: TextOverflow.ellipsis),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
       focusedBorder: OutlineInputBorder(
         borderSide: BorderSide(color: colorScheme.primary),
-        borderRadius: const BorderRadius.all(Radius.circular(15)),
+        borderRadius: const BorderRadius.all(Radius.circular(4)),
       ),
       enabledBorder: OutlineInputBorder(
-        borderSide: BorderSide(color: colorScheme.outlineVariant),
-        borderRadius: const BorderRadius.all(Radius.circular(15)),
+        borderSide: BorderSide(color: colorScheme.outline),
+        borderRadius: const BorderRadius.all(Radius.circular(4)),
       ),
       labelStyle: TextStyle(color: colorScheme.primary),
       hintStyle: const TextStyle(fontSize: 14.0, fontWeight: FontWeight.normal),
@@ -92,20 +108,20 @@ ThemeData getThemeData({required ColorScheme colorScheme, required Locale locale
     dropdownMenuTheme: DropdownMenuThemeData(
       menuStyle: const MenuStyle(
         shape: WidgetStatePropertyAll<OutlinedBorder>(
-          RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(15))),
+          RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(4))),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: colorScheme.primary)),
         enabledBorder: OutlineInputBorder(
           borderSide: BorderSide(color: colorScheme.outlineVariant),
-          borderRadius: const BorderRadius.all(Radius.circular(15)),
+          borderRadius: const BorderRadius.all(Radius.circular(4)),
         ),
         labelStyle: TextStyle(color: colorScheme.primary),
         hintStyle: const TextStyle(fontSize: 14.0, fontWeight: FontWeight.normal),
       ),
     ),
-    dialogTheme: DialogThemeData(backgroundColor: colorScheme.surfaceContainer),
+    dialogTheme: DialogThemeData(backgroundColor: colorScheme.surfaceContainer, shape: controlShape),
     progressIndicatorTheme: const ProgressIndicatorThemeData(
       // ignore: deprecated_member_use
       year2023: false,

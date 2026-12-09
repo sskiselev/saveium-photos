@@ -36,6 +36,7 @@ class GroupSettings extends HookConsumerWidget {
         SettingGroupTitle(title: context.t.asset_list_group_by_sub_title, icon: Icons.group_work_outlined),
         SettingsRadioListTile(
           groups: [
+            SettingsRadioGroup(title: context.t.group_no, value: GroupAssetsBy.auto),
             SettingsRadioGroup(
               title: context.t.asset_list_layout_settings_group_by_month_day,
               value: GroupAssetsBy.day,

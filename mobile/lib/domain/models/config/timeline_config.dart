@@ -8,7 +8,7 @@ part 'timeline_config.freezed.dart';
 abstract class TimelineConfig with _$TimelineConfig {
   const factory TimelineConfig({
     @Default(4) int tilesPerRow,
-    @Default(GroupAssetsBy.day) GroupAssetsBy groupAssetsBy,
+    @Default(GroupAssetsBy.auto) GroupAssetsBy groupAssetsBy,
     @Default(true) bool storageIndicator,
     @Default(false) bool smoothScrubbing,
   }) = _TimelineConfig;
