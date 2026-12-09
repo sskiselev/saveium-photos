@@ -83,6 +83,23 @@ jobs:
           persist_github_token: false
       - name: Restore locked workspace dependencies
         run: mise exec node pnpm -- pnpm install --frozen-lockfile
+      - name: Fetch pinned OpenAPI Generator with retry
+        working-directory: open-api
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected=$(python3 -c 'import json; print(json.load(open("openapitools.json"))["generator-cli"]["version"])')
+          for delay in 15 30 60 120 0; do
+            if timeout 120s mise exec -- openapi-generator-cli version > "$RUNNER_TEMP/openapi-version.log" 2>&1 &&
+               grep -Fxq "$expected" "$RUNNER_TEMP/openapi-version.log"; then
+              cat "$RUNNER_TEMP/openapi-version.log"
+              exit 0
+            fi
+            tail -c 4000 "$RUNNER_TEMP/openapi-version.log"
+            if [ "$delay" -eq 0 ]; then exit 1; fi
+            echo "OpenAPI Generator unavailable; retry in ${delay}s"
+            sleep "$delay"
+          done
       - name: Prepare mobile code
         working-directory: mobile
         run: |
