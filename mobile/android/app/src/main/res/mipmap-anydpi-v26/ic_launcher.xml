@@ -3,12 +3,12 @@
   <background android:drawable="@color/ic_launcher_background"/>
   <foreground>
     <inset android:drawable="@drawable/ic_launcher_foreground"
-      android:insetLeft="10%" android:insetTop="10%"
-      android:insetRight="10%" android:insetBottom="10%"/>
+      android:insetLeft="14%" android:insetTop="13%"
+      android:insetRight="14%" android:insetBottom="15%"/>
   </foreground>
   <monochrome>
     <inset android:drawable="@drawable/ic_launcher_monochrome"
-      android:insetLeft="10%" android:insetTop="10%"
-      android:insetRight="10%" android:insetBottom="10%"/>
+      android:insetLeft="14%" android:insetTop="13%"
+      android:insetRight="14%" android:insetBottom="15%"/>
   </monochrome>
 </adaptive-icon>
