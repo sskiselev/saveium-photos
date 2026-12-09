@@ -211,7 +211,7 @@ export const getPagesProvider = ($t: MessageFormatter) => {
 };
 
 const getMyImmichLink = () => {
-  return new URL(page.url.pathname + page.url.search, 'https://my.immich.app');
+  return new URL(page.url.pathname + page.url.search, page.url.origin);
 };
 
 export const getSettingsProvider = ($t: MessageFormatter) => {

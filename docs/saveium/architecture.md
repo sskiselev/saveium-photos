@@ -1,15 +1,15 @@
 # Baseline architecture (Immich v3.4.2)
 
-| Area | Source and interfaces | Build metadata |
-| --- | --- | --- |
-| Server | `server/`, NestJS/TypeScript, PostgreSQL, Valkey, workers, REST/OpenAPI and WebSocket | `server/Dockerfile`, root pnpm lock and mise configuration. |
-| Web | `web/`, SvelteKit, Tailwind, `@immich/ui` external dependency, `@immich/sdk` | Built into server image; `web/package.json`, `pnpm-lock.yaml`. |
-| ML | `machine-learning/`, Python/FastAPI, ONNX-based inference | CPU and accelerator Docker stages; uv lock and model package revision. |
-| Mobile | `mobile/`, Flutter/Dart, Android Kotlin/Gradle, iOS Swift/Xcode, widgets/share extensions | Flutter 3.47.2, Java 21.0.2, Rust 1.98.0, pubspec lock, Podfile lock, generated Dart SDK and platform bindings. |
-| Native core | `native/`, Rust, native FFI | Cargo lock and native build scripts. |
-| Shared interfaces | `open-api/`, `packages/sdk`, plugin SDK/core | Preserve contracts and migrations. |
-| Tests | `server/src/**/*.spec.ts`, web tests, mobile tests, `e2e/` | E2E assets submodule points to official immich-app/test-assets. |
-| Deployment | `docker/docker-compose.yml`, `server/Dockerfile`, `machine-learning/Dockerfile` | Baseline compose uses PostgreSQL 14 with VectorChord/pgvectors and Valkey 9, pinned digests. |
+| Area              | Source and interfaces                                                                     | Build metadata                                                                                                  |
+| ----------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Server            | `server/`, NestJS/TypeScript, PostgreSQL, Valkey, workers, REST/OpenAPI and WebSocket     | `server/Dockerfile`, root pnpm lock and mise configuration.                                                     |
+| Web               | `web/`, SvelteKit, Tailwind, `@immich/ui` external dependency, `@immich/sdk`              | Built into server image; `web/package.json`, `pnpm-lock.yaml`.                                                  |
+| ML                | `machine-learning/`, Python/FastAPI, ONNX-based inference                                 | CPU and accelerator Docker stages; uv lock and model package revision.                                          |
+| Mobile            | `mobile/`, Flutter/Dart, Android Kotlin/Gradle, iOS Swift/Xcode, widgets/share extensions | Flutter 3.47.2, Java 21.0.2, Rust 1.98.0, pubspec lock, Podfile lock, generated Dart SDK and platform bindings. |
+| Native core       | `native/`, Rust, native FFI                                                               | Cargo lock and native build scripts.                                                                            |
+| Shared interfaces | `open-api/`, `packages/sdk`, plugin SDK/core                                              | Preserve contracts and migrations.                                                                              |
+| Tests             | `server/src/**/*.spec.ts`, web tests, mobile tests, `e2e/`                                | E2E assets submodule points to official immich-app/test-assets.                                                 |
+| Deployment        | `docker/docker-compose.yml`, `server/Dockerfile`, `machine-learning/Dockerfile`           | Baseline compose uses PostgreSQL 14 with VectorChord/pgvectors and Valkey 9, pinned digests.                    |
 
 ## Branding and identity boundaries
 

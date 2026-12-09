@@ -11,7 +11,6 @@ export const ssr = false;
 export const csr = true;
 
 export const load = (async ({ fetch, url }) => {
-
   let error;
   try {
     await init(fetch);

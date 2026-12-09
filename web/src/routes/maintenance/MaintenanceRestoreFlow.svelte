@@ -14,10 +14,7 @@
 </script>
 
 {#if stage === 'overview'}
-  <RestoreFlowIntro
-    flowToDatabase={() => (stage = 'detect-install')}
-    {end}
-  />
+  <RestoreFlowIntro flowToDatabase={() => (stage = 'detect-install')} {end} />
 {:else if stage === 'detect-install'}
   <RestoreFlowDetectInstall next={() => (stage = 'select-backup')} previous={() => (stage = 'overview')} />
 {:else if stage === 'select-backup'}

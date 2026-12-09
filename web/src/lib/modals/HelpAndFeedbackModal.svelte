@@ -46,7 +46,11 @@
     <Stack class="my-5">
       {@render link('https://saveium.ru', mdiFaceAgent, $t('support'))}
       {@render link('https://github.com/sskiselev/saveium-photos', mdiGit, $t('source'))}
-      {@render link('https://github.com/sskiselev/saveium-photos/issues', mdiBugOutline, $t('bugs_and_feature_requests'))}
+      {@render link(
+        'https://github.com/sskiselev/saveium-photos/issues',
+        mdiBugOutline,
+        $t('bugs_and_feature_requests'),
+      )}
     </Stack>
     <Heading size="tiny">{$t('official_immich_resources')}</Heading>
     <Stack class="mt-5">

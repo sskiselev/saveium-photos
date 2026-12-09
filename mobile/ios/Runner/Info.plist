@@ -6,15 +6,15 @@
     <string>$(CUSTOM_GROUP_ID)</string>
     <key>BGTaskSchedulerPermittedIdentifiers</key>
     <array>
-      <string>app.alextran.immich.background.refreshUpload</string>
-      <string>app.alextran.immich.background.processingUpload</string>
+      <string>com.saveium.photos.background.refreshUpload</string>
+      <string>com.saveium.photos.background.processingUpload</string>
     </array>
     <key>CADisableMinimumFrameDurationOnPhone</key>
     <true />
     <key>CFBundleDevelopmentRegion</key>
     <string>$(DEVELOPMENT_LANGUAGE)</string>
     <key>CFBundleDisplayName</key>
-    <string>${PRODUCT_NAME}</string>
+    <string>Saveium Photos</string>
     <key>CFBundleDocumentTypes</key>
     <array>
       <dict>
@@ -74,7 +74,7 @@
       <string>zh</string>
     </array>
     <key>CFBundleName</key>
-    <string>immich_mobile</string>
+    <string>Saveium Photos</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -100,7 +100,7 @@
         <string>Deep Link</string>
         <key>CFBundleURLSchemes</key>
         <array>
-          <string>immich</string>
+          <string>saveiumphotos</string>
         </array>
       </dict>
     </array>

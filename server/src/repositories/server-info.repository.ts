@@ -3,8 +3,8 @@ import { exiftool } from 'exiftool-vendored';
 import { exec as execCallback } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
-import sharp from 'sharp';
 import { rcompare, valid } from 'semver';
+import sharp from 'sharp';
 import { ReleaseChannel } from 'src/enum.js';
 import { ConfigRepository } from 'src/repositories/config.repository.js';
 import { LoggingRepository } from 'src/repositories/logging.repository.js';
@@ -76,11 +76,12 @@ export class ServerInfoRepository {
         prerelease: boolean;
       }>;
       const available = releases
-        .filter((release) =>
-          !release.draft &&
-          !!release.published_at &&
-          !!valid(release.tag_name) &&
-          (channel === ReleaseChannel.ReleaseCandidate || (!release.prerelease && !release.tag_name.includes('-'))),
+        .filter(
+          (release) =>
+            !release.draft &&
+            !!release.published_at &&
+            !!valid(release.tag_name) &&
+            (channel === ReleaseChannel.ReleaseCandidate || (!release.prerelease && !release.tag_name.includes('-'))),
         )
         .sort((a, b) => rcompare(a.tag_name, b.tag_name));
       const release = available[0];

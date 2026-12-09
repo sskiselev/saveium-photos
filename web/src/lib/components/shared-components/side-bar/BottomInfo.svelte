@@ -6,7 +6,6 @@
 
 <div class="ms-4 mt-auto overflow-hidden rounded-lg">
   <StorageSpace />
-
 </div>
 
 <PurchaseInfo />

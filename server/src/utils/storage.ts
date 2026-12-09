@@ -1,4 +1,3 @@
-
 const MEDIA_LOCATION_CANDIDATES = ['/data', '/usr/src/app/upload'];
 const MEDIA_LOCATION_FALLBACK = '/usr/src/app/upload';
 

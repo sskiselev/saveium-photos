@@ -1,6 +1,6 @@
 <script lang="ts">
-  import SaveiumLogo from '#lib/components/SaveiumLogo.svelte';
   import { shortcut } from '#lib/actions/shortcut.ts';
+  import SaveiumLogo from '#lib/components/SaveiumLogo.svelte';
   import AlbumMap from '#lib/components/album-page/AlbumMap.svelte';
   import AssetSelectControlBar from '#lib/components/timeline/AssetSelectControlBar.svelte';
   import Timeline from '#lib/components/timeline/Timeline.svelte';

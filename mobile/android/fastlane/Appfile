@@ -1,2 +1,2 @@
-json_key_file("immich-play-store-key.json")
-package_name("app.alextran.immich")
+json_key_file(ENV["SAVEIUM_PLAY_STORE_KEY_FILE"])
+package_name("com.saveium.photos")

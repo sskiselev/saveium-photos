@@ -19,10 +19,21 @@
   <ModalBody>
     <p class="mb-4 text-sm">
       {$t('saveium_about_attribution')}
-      <a class="text-primary underline" href="https://github.com/sskiselev/saveium-photos" target="_blank" rel="noopener noreferrer">
+      <a
+        class="text-primary underline"
+        href="https://github.com/sskiselev/saveium-photos"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
         {$t('source')}
       </a>
-      · <a class="text-primary underline" href="https://github.com/immich-app/immich" target="_blank" rel="noopener noreferrer">Immich</a>
+      ·
+      <a
+        class="text-primary underline"
+        href="https://github.com/immich-app/immich"
+        target="_blank"
+        rel="noopener noreferrer">Immich</a
+      >
     </p>
     <div class="flex flex-col gap-4 sm:grid sm:grid-cols-2">
       {#if info.sourceRef === 'main' && info.repository === 'immich-app/immich'}
