@@ -27,10 +27,10 @@ import 'package:immich_mobile/providers/infrastructure/timeline.provider.dart';
 import 'package:immich_mobile/providers/timeline/multiselect.provider.dart';
 import 'package:immich_mobile/routing/app_navigation_observer.dart';
 import 'package:immich_mobile/utils/debounce.dart';
-import 'package:intl/intl.dart';
 import 'package:immich_mobile/widgets/common/immich_sliver_app_bar.dart';
 import 'package:immich_mobile/widgets/common/mesmerizing_sliver_app_bar.dart';
 import 'package:immich_mobile/widgets/common/selection_sliver_app_bar.dart';
+import 'package:intl/intl.dart';
 
 class Timeline extends ConsumerWidget {
   const Timeline({
@@ -238,7 +238,9 @@ class _SliverTimelineState extends ConsumerState<_SliverTimeline> with WidgetsBi
       (widget.topSliverWidgetHeight ?? 0.0) + (widget.appBar == null ? 0.0 : kToolbarHeight + context.padding.top);
 
   int? _getCurrentAssetIndex(List<Segment> segments) {
-    if (!_scrollController.hasClients) return null;
+    if (!_scrollController.hasClients) {
+      return null;
+    }
     final first = segments.firstOrNull;
     final continuous = first is FixedSegment && first.dateIndex != null;
     final currentOffset = (_scrollController.offset - (continuous ? _leadingExtent : 0))
@@ -295,7 +297,9 @@ class _SliverTimelineState extends ConsumerState<_SliverTimeline> with WidgetsBi
   }
 
   void _scrollToDate(DateTime date) {
-    if (!_scrollController.hasClients) return;
+    if (!_scrollController.hasClients) {
+      return;
+    }
     final asyncSegments = ref.read(timelineSegmentProvider);
     asyncSegments.whenData((segments) {
       final first = segments.firstOrNull;

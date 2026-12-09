@@ -65,7 +65,9 @@ class FixedSegment extends Segment {
 
   @override
   double indexToLayoutOffset(int index) {
-    if (dateIndex != null && index > lastIndex) return endOffset;
+    if (dateIndex != null && index > lastIndex) {
+      return endOffset;
+    }
     final relativeIndex = index - gridIndex;
     return relativeIndex < 0 ? startOffset : gridOffset + (mainAxisExtend * relativeIndex);
   }

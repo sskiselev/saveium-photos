@@ -9,7 +9,9 @@ class ContinuousDateIndex {
     var count = 0;
     final entries = <({DateTime date, int firstAssetIndex, int count})>[];
     for (final bucket in buckets) {
-      if (bucket.assetCount <= 0) continue;
+      if (bucket.assetCount <= 0) {
+        continue;
+      }
       entries.add((date: bucket.date, firstAssetIndex: count, count: bucket.assetCount));
       count += bucket.assetCount;
     }
@@ -19,7 +21,9 @@ class ContinuousDateIndex {
   const ContinuousDateIndex._(this.entries, this.assetCount);
 
   DateTime? dateAt(int assetIndex) {
-    if (assetIndex < 0 || assetIndex >= assetCount) return null;
+    if (assetIndex < 0 || assetIndex >= assetCount) {
+      return null;
+    }
     var low = 0;
     var high = entries.length;
     while (low < high) {
@@ -36,9 +40,13 @@ class ContinuousDateIndex {
   int? firstAssetForDate(DateTime date) {
     int? monthFallback;
     for (final entry in entries) {
-      if (entry.date.year != date.year || entry.date.month != date.month) continue;
+      if (entry.date.year != date.year || entry.date.month != date.month) {
+        continue;
+      }
       monthFallback ??= entry.firstAssetIndex;
-      if (entry.date.day == date.day) return entry.firstAssetIndex;
+      if (entry.date.day == date.day) {
+        return entry.firstAssetIndex;
+      }
     }
     return monthFallback;
   }

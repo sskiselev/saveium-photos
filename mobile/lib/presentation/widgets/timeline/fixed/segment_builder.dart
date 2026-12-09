@@ -21,7 +21,9 @@ class FixedSegmentBuilder extends SegmentBuilder {
   List<Segment> generate() {
     if (continuous && buckets.every((bucket) => bucket is TimeBucket)) {
       final dates = ContinuousDateIndex(buckets.cast<TimeBucket>());
-      if (dates.assetCount == 0 || tileHeight <= 0) return [];
+      if (dates.assetCount == 0 || tileHeight <= 0) {
+        return [];
+      }
       final rows = (dates.assetCount / columnCount).ceil();
       return [
         FixedSegment(
