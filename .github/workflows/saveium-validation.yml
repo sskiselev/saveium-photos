@@ -107,6 +107,9 @@ jobs:
           mise run codegen
       - name: Inspect resolved Dart and native lockfile dependencies
         run: python3 docs/saveium/check-mobile-dependencies.py --installed
+      - name: Verify original SAVEIUM artwork
+        if: github.event_name == 'pull_request' && github.head_ref == 'design/android-brandbook-v2-3'
+        run: python3 docs/saveium/check-brand-assets.py
       - name: Run Dart analyzer
         working-directory: mobile
         run: mise run analyze:dart
@@ -146,10 +149,17 @@ jobs:
               restricted = re.compile(r'futo[-_ ]?backups|@?futo-org|backups-orchestrator|restic-wrapper|restic-proxy', re.I)
               assert not any(restricted.search(name) for name in names), 'Restricted component name in APK'
               print(f'APK entry inventory: {len(names)} files; no known restricted names')
+              if 'assets/flutter_assets/assets/saveium-v2-3-wordmark-light.svg' in names:
+                  import hashlib
+                  from pathlib import Path
+                  for source in Path('assets').glob('saveium-icon-*.svg'):
+                      entry = f'assets/flutter_assets/{source.as_posix()}'
+                      assert hashlib.sha256(apk.read(entry)).digest() == hashlib.sha256(source.read_bytes()).digest(), entry
+                  print('Branded SVG assets verified in APK')
           PYTHON
       # Temporary QA artifact approved for authenticated GitHub users (public fork).
       - name: Prepare verified Android QA APK
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 's3/mobile-identity'
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 's3/mobile-identity' || github.head_ref == 'design/android-brandbook-v2-3')
         working-directory: mobile
         shell: bash
         run: |
@@ -164,7 +174,7 @@ jobs:
           sha256sum Saveium-Photos-debug.apk > Saveium-Photos-debug.apk.sha256
           sha256sum -c Saveium-Photos-debug.apk.sha256
       - name: Retain verified Android QA APK
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 's3/mobile-identity'
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 's3/mobile-identity' || github.head_ref == 'design/android-brandbook-v2-3')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: saveium-photos-android-qa
