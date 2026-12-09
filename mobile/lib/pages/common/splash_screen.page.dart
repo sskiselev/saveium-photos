@@ -26,7 +26,6 @@ import 'package:immich_mobile/services/immich_logger.service.dart';
 import 'package:immich_mobile/theme/color_scheme.dart';
 import 'package:immich_mobile/theme/theme_data.dart';
 import 'package:immich_mobile/utils/fallback_localizations.dart';
-import 'package:immich_mobile/widgets/common/immich_logo.dart';
 import 'package:immich_mobile/widgets/common/immich_title_text.dart';
 import 'package:logging/logging.dart';
 import 'package:url_launcher/url_launcher.dart' show LaunchMode, launchUrl;
@@ -67,7 +66,7 @@ class BootstrapErrorWidget extends StatelessWidget {
                       padding: EdgeInsets.symmetric(horizontal: 24, vertical: 16),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
-                        children: [ImmichLogo(size: 48), SizedBox(width: 12), ImmichTitleText(fontSize: 24)],
+                        children: [ImmichTitleText(fontSize: 48)],
                       ),
                     ),
                   ),
@@ -413,7 +412,7 @@ class SplashScreenPageState extends ConsumerState<SplashScreenPage> {
   Widget build(BuildContext context) {
     return const Scaffold(
       body: Center(
-        child: Image(image: AssetImage('assets/immich-logo.png'), width: 80, filterQuality: FilterQuality.high),
+        child: ImmichTitleText(fontSize: 64),
       ),
     );
   }

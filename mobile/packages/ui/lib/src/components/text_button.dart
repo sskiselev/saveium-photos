@@ -6,6 +6,7 @@ import 'package:immich_ui/immich_ui.dart';
 class ImmichTextButton extends StatefulWidget {
   final String labelText;
   final IconData? icon;
+  final Widget? iconWidget;
   final FutureOr<void> Function() onPressed;
   final FutureOr<void> Function()? onLongPress;
   final ImmichVariant variant;
@@ -17,6 +18,7 @@ class ImmichTextButton extends StatefulWidget {
     super.key,
     required this.labelText,
     this.icon,
+    this.iconWidget,
     required this.onPressed,
     this.onLongPress,
     this.variant = .filled,
@@ -53,18 +55,20 @@ class _ImmichTextButtonState extends State<ImmichTextButton> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final Widget? icon = _isLoading
-        ? const SizedBox.square(
+        ? SizedBox.square(
             dimension: ImmichIconSize.md,
-            child: CircularProgressIndicator(strokeWidth: ImmichBorderWidth.lg),
+            child: CircularProgressIndicator(
+              strokeWidth: ImmichBorderWidth.lg,
+              color: widget.variant == ImmichVariant.filled ? scheme.onPrimary : scheme.primary,
+            ),
           )
-        : widget.icon != null
-        ? Icon(widget.icon, fontWeight: .w600)
-        : null;
+        : widget.iconWidget ?? (widget.icon != null ? Icon(widget.icon, fontWeight: .w500) : null);
 
     final label = Text(
       widget.labelText,
-      style: const .new(fontSize: ImmichTextSize.body, fontWeight: .bold),
+      style: const .new(fontSize: ImmichTextSize.bodyLarge, fontWeight: .w500),
     );
     final style = ElevatedButton.styleFrom(padding: const .symmetric(vertical: ImmichSpacing.md));
 

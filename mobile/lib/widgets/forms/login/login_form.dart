@@ -32,8 +32,8 @@ import 'package:immich_mobile/utils/provider_utils.dart';
 import 'package:immich_mobile/utils/semver.dart';
 import 'package:immich_mobile/utils/url_helper.dart';
 import 'package:immich_mobile/utils/version_compatibility.dart';
-import 'package:immich_mobile/widgets/common/immich_logo.dart';
 import 'package:immich_mobile/widgets/common/immich_title_text.dart';
+import 'package:immich_mobile/widgets/common/saveium_nav_icon.dart';
 import 'package:immich_mobile/widgets/common/immich_toast.dart';
 import 'package:immich_ui/immich_ui.dart';
 import 'package:logging/logging.dart';
@@ -479,7 +479,7 @@ class LoginForm extends HookConsumerWidget {
                 ImmichForm(
                   onSubmit: getServerAuthSettings,
                   submitText: context.t.next,
-                  submitIcon: Icons.arrow_forward_rounded,
+                  submitIconWidget: const SaveiumNavIcon('arrow-right'),
                   builder: (_, form) => ImmichURLInput(
                     controller: serverEndpointController,
                     label: context.t.login_form_endpoint_url,
@@ -491,7 +491,7 @@ class LoginForm extends HookConsumerWidget {
                 ),
                 ImmichTextButton(
                   labelText: context.t.settings,
-                  icon: Icons.settings,
+                  iconWidget: const SaveiumNavIcon('settings'),
                   variant: ImmichVariant.ghost,
                   onPressed: () => context.pushRoute(const SettingsRoute()),
                 ),
@@ -516,7 +516,7 @@ class LoginForm extends HookConsumerWidget {
                   ImmichForm(
                     onSubmit: login,
                     submitText: context.t.login,
-                    submitIcon: Icons.login_rounded,
+                    submitIconWidget: const SaveiumNavIcon('login'),
                     builder: (context, form) => Column(
                       spacing: ImmichSpacing.md,
                       children: [
@@ -543,7 +543,7 @@ class LoginForm extends HookConsumerWidget {
                   ImmichForm(
                     onSubmit: oAuthLogin,
                     submitText: oAuthButtonLabel.value,
-                    submitIcon: Icons.pin_outlined,
+                    submitIconWidget: const SaveiumNavIcon('key'),
                     builder: (context, _) => isPasswordLoginEnable.value
                         ? Padding(
                             padding: const EdgeInsets.only(left: 18.0, right: 18.0, top: 12.0),
@@ -555,7 +555,7 @@ class LoginForm extends HookConsumerWidget {
                   ImmichForm(
                     onSubmit: passkeyLogin,
                     submitText: context.t.login_with_passkey,
-                    submitIcon: Icons.key_outlined,
+                    submitIconWidget: const SaveiumNavIcon('key'),
                     builder: (context, _) => isPasswordLoginEnable.value || isOauthEnable.value
                         ? Padding(
                             padding: const EdgeInsets.only(left: 18.0, right: 18.0, top: 12.0),
@@ -567,7 +567,7 @@ class LoginForm extends HookConsumerWidget {
                   Center(child: Text(context.t.login_disabled)),
                 ImmichTextButton(
                   labelText: context.t.back,
-                  icon: Icons.arrow_back,
+                  iconWidget: const SaveiumNavIcon('arrow-left'),
                   variant: ImmichVariant.ghost,
                   onPressed: () => serverEndpoint.value = null,
                 ),
@@ -580,7 +580,8 @@ class LoginForm extends HookConsumerWidget {
         return SingleChildScrollView(
           child: Center(
             child: Container(
-              constraints: const BoxConstraints(maxWidth: 300),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              constraints: const BoxConstraints(maxWidth: 360),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -593,9 +594,11 @@ class LoginForm extends HookConsumerWidget {
                       GestureDetector(
                         onDoubleTap: () => populateTestLoginInfo(),
                         onLongPress: () => populateTestLoginInfo1(),
-                        child: const ImmichLogo(),
+                        child: const Padding(
+                          padding: EdgeInsets.only(top: 8, bottom: 24),
+                          child: ImmichTitleText(fontSize: 64),
+                        ),
                       ),
-                      const Padding(padding: EdgeInsets.only(top: 8.0, bottom: 16), child: ImmichTitleText()),
                     ],
                   ),
 

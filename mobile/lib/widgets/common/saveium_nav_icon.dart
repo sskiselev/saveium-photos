@@ -5,16 +5,17 @@ import 'package:flutter_svg/flutter_svg.dart';
 class SaveiumNavIcon extends StatelessWidget {
   final String name;
   final Color? color;
+  final double size;
 
-  const SaveiumNavIcon(this.name, {super.key, this.color});
+  const SaveiumNavIcon(this.name, {super.key, this.color, this.size = 24});
 
   @override
   Widget build(BuildContext context) {
     final iconColor = color ?? IconTheme.of(context).color ?? Theme.of(context).colorScheme.onSurface;
     return SvgPicture.asset(
       'assets/saveium-icon-$name.svg',
-      width: 24,
-      height: 24,
+      width: size,
+      height: size,
       colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
       excludeFromSemantics: true,
     );

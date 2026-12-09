@@ -3,7 +3,7 @@ name: Saveium Photos isolated validation
 # No upstream store credentials, self-hosted runner, deployment, or release.
 on:
   pull_request:
-    branches: ['s2/branding-and-release']
+    branches: ['s2/branding-and-release', 's3/mobile-identity']
   workflow_dispatch:
     inputs:
       android:
@@ -113,6 +113,10 @@ jobs:
       - name: Validate remote image decoding regression
         working-directory: mobile
         run: mise exec -- flutter test test/infrastructure/loaders/remote_image_request_test.dart
+      - name: Verify brand theme contrast
+        if: github.event_name == 'pull_request' && github.head_ref == 'design/android-brandbook-v2-3'
+        working-directory: mobile
+        run: mise exec -- flutter test test/theme/saveium_brand_theme_test.dart
       - name: Build disposable debug APK
         working-directory: mobile
         run: mise exec -- flutter build apk --debug

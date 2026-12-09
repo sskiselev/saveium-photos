@@ -46,8 +46,16 @@ class ImmichForm extends StatefulWidget {
   final Widget Function(BuildContext context, ImmichFormController form) builder;
   final String? submitText;
   final IconData? submitIcon;
+  final Widget? submitIconWidget;
 
-  const ImmichForm({super.key, this.onSubmit, this.submitText, this.submitIcon, required this.builder});
+  const ImmichForm({
+    super.key,
+    this.onSubmit,
+    this.submitText,
+    this.submitIcon,
+    this.submitIconWidget,
+    required this.builder,
+  });
 
   @override
   State<ImmichForm> createState() => _ImmichFormState();
@@ -88,6 +96,7 @@ class _ImmichFormState extends State<ImmichForm> {
             builder: (context, _) => ImmichTextButton(
               labelText: submitText,
               icon: widget.submitIcon,
+              iconWidget: widget.submitIconWidget,
               variant: .filled,
               loading: _controller.isLoading,
               onPressed: _controller.submit,
