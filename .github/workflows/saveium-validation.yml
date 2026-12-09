@@ -120,7 +120,23 @@ jobs:
         if: github.event_name == 'pull_request' && github.head_ref == 'design/android-brandbook-v2-3'
         working-directory: mobile
         run: mise exec -- flutter test test/theme/saveium_brand_theme_test.dart
-      - name: Build disposable debug APK
+      - name: Prepare ARM64 QA signing
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'design/android-brandbook-v2-3'
+        shell: bash
+        env:
+          QA_DEBUG_KEYSTORE_BASE64: ${{ secrets.SAVEIUM_QA_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$QA_DEBUG_KEYSTORE_BASE64" ]]; then
+            echo "::warning::Permanent QA key unavailable. This build uses runner debug signing."
+            exit 0
+          fi
+          umask 077
+          mkdir -p "$HOME/.android"
+          printf '%s' "$QA_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
+          echo "QA_SIGNING=permanent" >> "$GITHUB_ENV"
+      - name: Build Android debug APK
         working-directory: mobile
         shell: bash
         run: |
@@ -128,11 +144,11 @@ jobs:
           if [[ "$GITHUB_HEAD_REF" == "design/android-brandbook-v2-3" ]]; then
             build_name="3.4.2-brandbook.2.${GITHUB_RUN_NUMBER}"
             build_number=$((3040300 + GITHUB_RUN_NUMBER))
-            filename="Saveium-Photos-brandbook-v2.3-qa-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}.apk"
+            filename="Saveium-Photos-brandbook-v2.3-qa-arm64-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}.apk"
             echo "QA_BUILD_NAME=$build_name" >> "$GITHUB_ENV"
             echo "QA_BUILD_NUMBER=$build_number" >> "$GITHUB_ENV"
             echo "QA_APK_NAME=$filename" >> "$GITHUB_ENV"
-            mise exec -- flutter build apk --debug --build-name="$build_name" --build-number="$build_number"
+            mise exec -- flutter build apk --debug --target-platform android-arm64 --build-name="$build_name" --build-number="$build_number"
           else
             echo "QA_APK_NAME=Saveium-Photos-debug.apk" >> "$GITHUB_ENV"
             mise exec -- flutter build apk --debug
@@ -148,7 +164,7 @@ jobs:
           signer="$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           aapt="$(find "$sdk/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           test -x "$signer" && test -x "$aapt"
-          "$signer" verify --verbose --print-certs "$apk"
+          "$signer" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/saveium-apk-signing.txt"
           "$aapt" dump badging "$apk" > "$RUNNER_TEMP/saveium-apk-badging.txt"
           grep -E "^(package:|application-label:)" "$RUNNER_TEMP/saveium-apk-badging.txt"
           grep -F "package: name='com.saveium.photos.debug'" "$RUNNER_TEMP/saveium-apk-badging.txt"
@@ -170,6 +186,9 @@ jobs:
               if os.environ.get('GITHUB_HEAD_REF') == 'design/android-brandbook-v2-3':
                   import hashlib
                   from pathlib import Path
+                  native_abis = {name.split('/')[1] for name in names
+                                 if name.startswith('lib/') and name.endswith('.so')}
+                  assert native_abis == {'arm64-v8a'}, native_abis
                   sources = sorted(Path('assets').glob('saveium-icon-*.svg'))
                   assert len(sources) == 120
                   sources += sorted(Path('assets').glob('saveium-v2-3-*.svg'))
@@ -200,6 +219,9 @@ jobs:
           {
             echo "Commit: $(git rev-parse HEAD)"
             echo "CI run: $GITHUB_RUN_ID / attempt $GITHUB_RUN_ATTEMPT"
+            echo "Signing: ${QA_SIGNING:-runner-debug}"
+            echo "APK bytes: $(wc -c < "$apk")"
+            grep -F 'certificate SHA-256 digest:' "$RUNNER_TEMP/saveium-apk-signing.txt"
             grep -E "^(package:|application-label:)" "$RUNNER_TEMP/saveium-apk-badging.txt"
           } > "$transfer/build-info.txt"
           cd "$transfer"
