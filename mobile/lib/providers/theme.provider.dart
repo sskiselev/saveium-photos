@@ -1,4 +1,5 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:immich_mobile/constants/colors.dart';
 import 'package:immich_mobile/providers/infrastructure/settings.provider.dart';
 import 'package:immich_mobile/theme/color_scheme.dart';
 import 'package:immich_mobile/theme/dynamic_theme.dart';
@@ -13,5 +14,9 @@ final immichThemeProvider = StateProvider<ImmichTheme>((ref) {
       ? dynamicTheme
       : themeConfig.primaryColor.themeOfPreset;
 
+  // The branded preset has explicit neutral surfaces; do not overwrite DS04.
+  if (!themeConfig.dynamicTheme && themeConfig.primaryColor == ImmichColorPreset.indigo) {
+    return saveiumBrandTheme;
+  }
   return themeConfig.colorfulInterface ? currentTheme : decolorizeSurfaces(theme: currentTheme);
 });
