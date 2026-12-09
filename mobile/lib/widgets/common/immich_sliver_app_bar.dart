@@ -89,7 +89,7 @@ class _ImmichLogoWithText extends StatelessWidget {
   const _ImmichLogoWithText();
 
   @override
-  Widget build(BuildContext context) => const ImmichTitleText(fontSize: 45);
+  Widget build(BuildContext context) => const ImmichTitleText(fontSize: 32);
 }
 
 class _ProfileIndicator extends ConsumerWidget {
