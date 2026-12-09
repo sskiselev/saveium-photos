@@ -122,7 +122,21 @@ jobs:
         run: mise exec -- flutter test test/theme/saveium_brand_theme_test.dart
       - name: Build disposable debug APK
         working-directory: mobile
-        run: mise exec -- flutter build apk --debug
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_HEAD_REF" == "design/android-brandbook-v2-3" ]]; then
+            build_name="3.4.2-brandbook.2.${GITHUB_RUN_NUMBER}"
+            build_number=$((3040300 + GITHUB_RUN_NUMBER))
+            filename="Saveium-Photos-brandbook-v2.3-qa-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}.apk"
+            echo "QA_BUILD_NAME=$build_name" >> "$GITHUB_ENV"
+            echo "QA_BUILD_NUMBER=$build_number" >> "$GITHUB_ENV"
+            echo "QA_APK_NAME=$filename" >> "$GITHUB_ENV"
+            mise exec -- flutter build apk --debug --build-name="$build_name" --build-number="$build_number"
+          else
+            echo "QA_APK_NAME=Saveium-Photos-debug.apk" >> "$GITHUB_ENV"
+            mise exec -- flutter build apk --debug
+          fi
       - name: Verify the Android APK and resolved runtime dependencies
         working-directory: mobile
         shell: bash
@@ -134,28 +148,40 @@ jobs:
           signer="$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           aapt="$(find "$sdk/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           test -x "$signer" && test -x "$aapt"
-          "$signer" verify --verbose "$apk"
+          "$signer" verify --verbose --print-certs "$apk"
           "$aapt" dump badging "$apk" > "$RUNNER_TEMP/saveium-apk-badging.txt"
           grep -E "^(package:|application-label:)" "$RUNNER_TEMP/saveium-apk-badging.txt"
           grep -F "package: name='com.saveium.photos.debug'" "$RUNNER_TEMP/saveium-apk-badging.txt"
           grep -F "application-label:'Saveium Photos'" "$RUNNER_TEMP/saveium-apk-badging.txt"
+          if [[ "$GITHUB_HEAD_REF" == "design/android-brandbook-v2-3" ]]; then
+            grep -F "versionCode='$QA_BUILD_NUMBER'" "$RUNNER_TEMP/saveium-apk-badging.txt"
+            grep -F "versionName='$QA_BUILD_NAME-DEBUG'" "$RUNNER_TEMP/saveium-apk-badging.txt"
+          fi
           (cd android && mise exec -- ./gradlew --no-daemon --offline :app:dependencies --configuration debugRuntimeClasspath) \
             | tee "$RUNNER_TEMP/saveium-android-runtime.txt"
           if grep -Ei 'futo[-_ ]?backups|@?futo-org|backups-orchestrator|restic-wrapper|restic-proxy|source first license| FAILED' "$RUNNER_TEMP/saveium-android-runtime.txt"; then exit 1; fi
           python3 - "$apk" <<'PYTHON'
-          import re, sys, zipfile
+          import os, re, sys, zipfile
           with zipfile.ZipFile(sys.argv[1]) as apk:
               names = apk.namelist()
               restricted = re.compile(r'futo[-_ ]?backups|@?futo-org|backups-orchestrator|restic-wrapper|restic-proxy', re.I)
               assert not any(restricted.search(name) for name in names), 'Restricted component name in APK'
               print(f'APK entry inventory: {len(names)} files; no known restricted names')
-              if 'assets/flutter_assets/assets/saveium-v2-3-wordmark-light.svg' in names:
+              if os.environ.get('GITHUB_HEAD_REF') == 'design/android-brandbook-v2-3':
                   import hashlib
                   from pathlib import Path
-                  for source in Path('assets').glob('saveium-icon-*.svg'):
+                  sources = sorted(Path('assets').glob('saveium-icon-*.svg'))
+                  assert len(sources) == 120
+                  sources += sorted(Path('assets').glob('saveium-v2-3-*.svg'))
+                  sources += [Path('assets') / name for name in (
+                      'saveium-icons.svg', 'immich-logo.png',
+                      'immich-splash.png', 'immich-splash-android12.png',
+                  )]
+                  for source in sources:
                       entry = f'assets/flutter_assets/{source.as_posix()}'
+                      assert entry in names, entry
                       assert hashlib.sha256(apk.read(entry)).digest() == hashlib.sha256(source.read_bytes()).digest(), entry
-                  print('Branded SVG assets verified in APK')
+                  print(f'Branded assets verified in APK: {len(sources)}')
           PYTHON
       # Temporary QA artifact approved for authenticated GitHub users (public fork).
       - name: Prepare verified Android QA APK
@@ -168,19 +194,26 @@ jobs:
           transfer="$RUNNER_TEMP/saveium-android-qa"
           mkdir -p "$transfer"
           test -s "$apk"
-          cp "$apk" "$transfer/Saveium-Photos-debug.apk"
-          cmp "$apk" "$transfer/Saveium-Photos-debug.apk"
+          filename="${QA_APK_NAME:?Missing QA filename}"
+          cp "$apk" "$transfer/$filename"
+          cmp "$apk" "$transfer/$filename"
+          {
+            echo "Commit: $(git rev-parse HEAD)"
+            echo "CI run: $GITHUB_RUN_ID / attempt $GITHUB_RUN_ATTEMPT"
+            grep -E "^(package:|application-label:)" "$RUNNER_TEMP/saveium-apk-badging.txt"
+          } > "$transfer/build-info.txt"
           cd "$transfer"
-          sha256sum Saveium-Photos-debug.apk > Saveium-Photos-debug.apk.sha256
-          sha256sum -c Saveium-Photos-debug.apk.sha256
+          sha256sum "$filename" > "$filename.sha256"
+          sha256sum -c "$filename.sha256"
       - name: Retain verified Android QA APK
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 's3/mobile-identity' || github.head_ref == 'design/android-brandbook-v2-3')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: saveium-photos-android-qa
+          name: saveium-photos-android-qa-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            ${{ runner.temp }}/saveium-android-qa/Saveium-Photos-debug.apk
-            ${{ runner.temp }}/saveium-android-qa/Saveium-Photos-debug.apk.sha256
+            ${{ runner.temp }}/saveium-android-qa/*.apk
+            ${{ runner.temp }}/saveium-android-qa/*.apk.sha256
+            ${{ runner.temp }}/saveium-android-qa/build-info.txt
           if-no-files-found: error
           retention-days: 1
           compression-level: 0

@@ -13,3 +13,9 @@ Based on brandbook v2.3, DS04, Graphics 02 and Motion 03. Base: 606fdf0a2c396ade
 - No changes to server behavior, data model, app ID, production infrastructure or iOS build.
 
 CI runs the brand tests, builds the Android debug APK, checks signatures and dependencies and retains the verified APK with SHA-256 for one day. Device review pending.
+
+## Device acceptance correction — 2026-12-09
+
+Tester reports that launcher, splash, logo, navigation and rotation still appear as in the original build. Visual acceptance failed. The previous QA artifacts were distinct by SHA-256 but shared the same package version and filename; the installed APK has not been independently identified. Android default debug signing can also prevent upgrades between ephemeral runners. Do not uninstall or erase existing app data without explicit tester approval.
+
+This revision renders original SVG wordmarks directly in the login/splash and gallery header, requires all branded assets in the APK, prints certificate fingerprints, and distinguishes each brand QA build by version name, increasing CI build number, APK filename, artifact name and build-info.txt. The production identifier and compatibility version 3.4.2 are unchanged. Stable protected QA signing remains a separate requirement. Physical-device validation is still required.

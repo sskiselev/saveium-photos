@@ -19,6 +19,7 @@ import 'package:immich_mobile/providers/user.provider.dart';
 import 'package:immich_mobile/routing/router.dart';
 import 'package:immich_mobile/widgets/asset_viewer/cast_dialog.dart';
 import 'package:immich_mobile/widgets/common/app_bar_dialog/app_bar_dialog.dart';
+import 'package:immich_mobile/widgets/common/immich_title_text.dart';
 import 'package:immich_mobile/widgets/common/saveium_nav_icon.dart';
 import 'package:immich_mobile/widgets/common/user_circle_avatar.dart';
 
@@ -88,12 +89,7 @@ class _ImmichLogoWithText extends StatelessWidget {
   const _ImmichLogoWithText();
 
   @override
-  Widget build(BuildContext context) => Image.asset(
-    context.isDarkTheme ? 'assets/immich-logo-inline-dark.png' : 'assets/immich-logo-inline-light.png',
-    width: 180,
-    fit: BoxFit.contain,
-    semanticLabel: 'Saveium Photos',
-  );
+  Widget build(BuildContext context) => const ImmichTitleText(fontSize: 45);
 }
 
 class _ProfileIndicator extends ConsumerWidget {
