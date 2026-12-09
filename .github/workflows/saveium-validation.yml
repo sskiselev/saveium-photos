@@ -83,23 +83,35 @@ jobs:
           persist_github_token: false
       - name: Restore locked workspace dependencies
         run: mise exec node pnpm -- pnpm install --frozen-lockfile
-      - name: Fetch pinned OpenAPI Generator with retry
+      - name: Fetch and verify pinned OpenAPI Generator
         working-directory: open-api
         shell: bash
         run: |
           set -euo pipefail
           expected=$(python3 -c 'import json; print(json.load(open("openapitools.json"))["generator-cli"]["version"])')
-          for delay in 15 30 60 120 0; do
-            if timeout 120s mise exec -- openapi-generator-cli version > "$RUNNER_TEMP/openapi-version.log" 2>&1 &&
-               grep -Fxq "$expected" "$RUNNER_TEMP/openapi-version.log"; then
-              cat "$RUNNER_TEMP/openapi-version.log"
-              exit 0
-            fi
-            tail -c 4000 "$RUNNER_TEMP/openapi-version.log"
-            if [ "$delay" -eq 0 ]; then exit 1; fi
-            echo "OpenAPI Generator unavailable; retry in ${delay}s"
-            sleep "$delay"
-          done
+          [[ "$expected" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          storage="$RUNNER_TEMP/saveium-openapi"
+          mkdir -p "$storage"
+          jar="$storage/$expected.jar"
+          url="https://repo.maven.apache.org/maven2/org/openapitools/openapi-generator-cli/$expected/openapi-generator-cli-$expected.jar"
+          curl --fail --show-error --silent --location --retry 5 --retry-all-errors --connect-timeout 20 --max-time 180 "$url" -o "$jar.part"
+          curl --fail --show-error --silent --location --retry 5 --retry-all-errors --connect-timeout 20 --max-time 60 "$url.sha1" -o "$jar.sha1"
+          checksum=$(awk 'NR == 1 {print $1}' "$jar.sha1")
+          [[ "$checksum" =~ ^[[:xdigit:]]{40}$ ]]
+          printf '%s  %s\n' "$checksum" "$jar.part" | sha1sum --check --strict
+          mv "$jar.part" "$jar"
+          mise exec -- java -jar "$jar" version | tee "$RUNNER_TEMP/openapi-java-version.log"
+          grep -Fxq "$expected" "$RUNNER_TEMP/openapi-java-version.log"
+          python3 - "$storage" <<'PYTHON'
+          import json, sys
+          from pathlib import Path
+          config = Path("openapitools.json")
+          data = json.loads(config.read_text())
+          data["generator-cli"]["storageDir"] = sys.argv[1]
+          config.write_text(json.dumps(data, indent=2) + "\n")
+          PYTHON
+          mise exec -- openapi-generator-cli version | tee "$RUNNER_TEMP/openapi-version.log"
+          grep -Fxq "$expected" "$RUNNER_TEMP/openapi-version.log"
       - name: Prepare mobile code
         working-directory: mobile
         run: |
