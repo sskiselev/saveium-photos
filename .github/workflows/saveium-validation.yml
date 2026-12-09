@@ -173,7 +173,12 @@ jobs:
             grep -F "versionCode='$QA_BUILD_NUMBER'" "$RUNNER_TEMP/saveium-apk-badging.txt"
             grep -F "versionName='$QA_BUILD_NAME-DEBUG'" "$RUNNER_TEMP/saveium-apk-badging.txt"
           fi
-          (cd android && mise exec -- ./gradlew --no-daemon --offline :app:dependencies --configuration debugRuntimeClasspath) \
+          # Resolve the same Flutter engine architecture used by the APK build.
+          gradle_args=()
+          if [[ "$GITHUB_HEAD_REF" == "design/android-brandbook-v2-3" ]]; then
+            gradle_args+=("-Ptarget-platform=android-arm64")
+          fi
+          (cd android && mise exec -- ./gradlew --no-daemon --offline "${gradle_args[@]}" :app:dependencies --configuration debugRuntimeClasspath) \
             | tee "$RUNNER_TEMP/saveium-android-runtime.txt"
           if grep -Ei 'futo[-_ ]?backups|@?futo-org|backups-orchestrator|restic-wrapper|restic-proxy|source first license| FAILED' "$RUNNER_TEMP/saveium-android-runtime.txt"; then exit 1; fi
           python3 - "$apk" <<'PYTHON'
