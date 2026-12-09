@@ -132,7 +132,7 @@ jobs:
         if: github.event_name == 'pull_request' && github.head_ref == 'design/android-brandbook-v2-3'
         working-directory: mobile
         run: mise exec -- flutter test test/theme/saveium_brand_theme_test.dart
-      - name: Prepare ARM64 QA signing
+      - name: Prepare Android QA signing
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'design/android-brandbook-v2-3'
         shell: bash
         env:
@@ -156,11 +156,11 @@ jobs:
           if [[ "$GITHUB_HEAD_REF" == "design/android-brandbook-v2-3" ]]; then
             build_name="3.4.2-brandbook.2.${GITHUB_RUN_NUMBER}"
             build_number=$((3040300 + GITHUB_RUN_NUMBER))
-            filename="Saveium-Photos-brandbook-v2.3-qa-arm64-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}.apk"
+            filename="Saveium-Photos-brandbook-v2.3-qa-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}.apk"
             echo "QA_BUILD_NAME=$build_name" >> "$GITHUB_ENV"
             echo "QA_BUILD_NUMBER=$build_number" >> "$GITHUB_ENV"
             echo "QA_APK_NAME=$filename" >> "$GITHUB_ENV"
-            mise exec -- flutter build apk --debug --target-platform android-arm64 --build-name="$build_name" --build-number="$build_number"
+            mise exec -- flutter build apk --debug --build-name="$build_name" --build-number="$build_number"
           else
             echo "QA_APK_NAME=Saveium-Photos-debug.apk" >> "$GITHUB_ENV"
             mise exec -- flutter build apk --debug
@@ -185,12 +185,7 @@ jobs:
             grep -F "versionCode='$QA_BUILD_NUMBER'" "$RUNNER_TEMP/saveium-apk-badging.txt"
             grep -F "versionName='$QA_BUILD_NAME-DEBUG'" "$RUNNER_TEMP/saveium-apk-badging.txt"
           fi
-          # Resolve the same Flutter engine architecture used by the APK build.
-          gradle_args=()
-          if [[ "$GITHUB_HEAD_REF" == "design/android-brandbook-v2-3" ]]; then
-            gradle_args+=("-Ptarget-platform=android-arm64")
-          fi
-          (cd android && mise exec -- ./gradlew --no-daemon --offline "${gradle_args[@]}" :app:dependencies --configuration debugRuntimeClasspath) \
+          (cd android && mise exec -- ./gradlew --no-daemon --offline :app:dependencies --configuration debugRuntimeClasspath) \
             | tee "$RUNNER_TEMP/saveium-android-runtime.txt"
           if grep -Ei 'futo[-_ ]?backups|@?futo-org|backups-orchestrator|restic-wrapper|restic-proxy|source first license| FAILED' "$RUNNER_TEMP/saveium-android-runtime.txt"; then exit 1; fi
           python3 - "$apk" <<'PYTHON'
@@ -203,9 +198,6 @@ jobs:
               if os.environ.get('GITHUB_HEAD_REF') == 'design/android-brandbook-v2-3':
                   import hashlib
                   from pathlib import Path
-                  native_abis = {name.split('/')[1] for name in names
-                                 if name.startswith('lib/') and name.endswith('.so')}
-                  assert native_abis == {'arm64-v8a'}, native_abis
                   sources = sorted(Path('assets').glob('saveium-icon-*.svg'))
                   assert len(sources) == 120
                   sources += sorted(Path('assets').glob('saveium-v2-3-*.svg'))
