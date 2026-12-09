@@ -83,6 +83,12 @@ jobs:
           persist_github_token: false
       - name: Restore locked workspace dependencies
         run: mise exec node pnpm -- pnpm install --frozen-lockfile
+      - name: Restore pinned OpenAPI Generator cache
+        id: openapi-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/saveium-openapi
+          key: saveium-openapi-jar-v1-${{ hashFiles('open-api/openapitools.json') }}
       - name: Fetch and verify pinned OpenAPI Generator
         working-directory: open-api
         shell: bash
@@ -93,13 +99,29 @@ jobs:
           storage="$RUNNER_TEMP/saveium-openapi"
           mkdir -p "$storage"
           jar="$storage/$expected.jar"
-          url="https://repo.maven.apache.org/maven2/org/openapitools/openapi-generator-cli/$expected/openapi-generator-cli-$expected.jar"
-          curl --fail --show-error --silent --location --retry 5 --retry-all-errors --connect-timeout 20 --max-time 180 "$url" -o "$jar.part"
-          curl --fail --show-error --silent --location --retry 5 --retry-all-errors --connect-timeout 20 --max-time 60 "$url.sha1" -o "$jar.sha1"
-          checksum=$(awk 'NR == 1 {print $1}' "$jar.sha1")
-          [[ "$checksum" =~ ^[[:xdigit:]]{40}$ ]]
-          printf '%s  %s\n' "$checksum" "$jar.part" | sha1sum --check --strict
-          mv "$jar.part" "$jar"
+          verify_jar() {
+            local file="$1" checksum
+            [[ -s "$file" && -s "$jar.sha1" ]] || return 1
+            checksum=$(awk 'NR == 1 {print $1}' "$jar.sha1")
+            [[ "$checksum" =~ ^[[:xdigit:]]{40}$ ]] || return 1
+            printf '%s  %s\n' "$checksum" "$file" | sha1sum --check --strict
+          }
+          if ! verify_jar "$jar"; then
+            rm -f "$jar" "$jar.part" "$jar.sha1"
+            artifact="org/openapitools/openapi-generator-cli/$expected/openapi-generator-cli-$expected.jar"
+            for base in "https://maven-central.storage-download.googleapis.com/maven2" "https://repo.maven.apache.org/maven2"; do
+              url="$base/$artifact"
+              echo "Fetching pinned generator from $base"
+              if curl --fail --show-error --silent --location --retry 2 --connect-timeout 20 --max-time 60 "$url.sha1" -o "$jar.sha1" &&
+                 curl --fail --show-error --silent --location --retry 2 --connect-timeout 20 --max-time 180 "$url" -o "$jar.part" &&
+                 verify_jar "$jar.part"; then
+                mv "$jar.part" "$jar"
+                break
+              fi
+              rm -f "$jar.part" "$jar.sha1"
+            done
+          fi
+          verify_jar "$jar"
           mise exec -- java -jar "$jar" version | tee "$RUNNER_TEMP/openapi-java-version.log"
           grep -Fxq "$expected" "$RUNNER_TEMP/openapi-java-version.log"
           python3 - "$storage" <<'PYTHON'
@@ -112,6 +134,12 @@ jobs:
           PYTHON
           mise exec -- openapi-generator-cli version | tee "$RUNNER_TEMP/openapi-version.log"
           grep -Fxq "$expected" "$RUNNER_TEMP/openapi-version.log"
+      - name: Save verified OpenAPI Generator cache
+        if: steps.openapi-cache.outputs.cache-hit != 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/saveium-openapi
+          key: saveium-openapi-jar-v1-${{ hashFiles('open-api/openapitools.json') }}
       - name: Prepare mobile code
         working-directory: mobile
         run: |
