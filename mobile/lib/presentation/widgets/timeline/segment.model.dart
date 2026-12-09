@@ -37,8 +37,15 @@ abstract class Segment {
     required this.headerExtent,
     required this.spacing,
     required this.header,
-  }) : gridIndex = firstIndex + 1,
-       gridOffset = startOffset + headerExtent + spacing;
+    bool hasHeaderSlot = true,
+  }) : gridIndex = firstIndex + (hasHeaderSlot ? 1 : 0),
+       gridOffset = startOffset + (hasHeaderSlot ? headerExtent + spacing : 0);
+
+  Iterable<({DateTime date, double offset})> get dateAnchors sync* {
+    if (bucket is TimeBucket) {
+      yield (date: (bucket as TimeBucket).date, offset: startOffset);
+    }
+  }
 
   bool containsIndex(int index) => firstIndex <= index && index <= lastIndex;
 

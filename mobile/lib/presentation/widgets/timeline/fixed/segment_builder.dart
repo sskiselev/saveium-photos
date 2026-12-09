@@ -1,4 +1,5 @@
 import 'package:immich_mobile/domain/models/timeline.model.dart';
+import 'package:immich_mobile/presentation/widgets/timeline/continuous_date_index.dart';
 import 'package:immich_mobile/presentation/widgets/timeline/fixed/segment.model.dart';
 import 'package:immich_mobile/presentation/widgets/timeline/segment.model.dart';
 import 'package:immich_mobile/presentation/widgets/timeline/segment_builder.dart';
@@ -6,6 +7,7 @@ import 'package:immich_mobile/presentation/widgets/timeline/segment_builder.dart
 class FixedSegmentBuilder extends SegmentBuilder {
   final double tileHeight;
   final int columnCount;
+  final bool continuous;
 
   const FixedSegmentBuilder({
     required super.buckets,
@@ -13,9 +15,32 @@ class FixedSegmentBuilder extends SegmentBuilder {
     required this.columnCount,
     super.spacing,
     super.groupBy,
+    this.continuous = false,
   });
 
   List<Segment> generate() {
+    if (continuous && buckets.every((bucket) => bucket is TimeBucket)) {
+      final dates = ContinuousDateIndex(buckets.cast<TimeBucket>());
+      if (dates.assetCount == 0 || tileHeight <= 0) return [];
+      final rows = (dates.assetCount / columnCount).ceil();
+      return [
+        FixedSegment(
+          firstIndex: 0,
+          lastIndex: rows - 1,
+          startOffset: 0,
+          endOffset: rows * tileHeight + (rows - 1) * spacing,
+          firstAssetIndex: 0,
+          bucket: Bucket(assetCount: dates.assetCount),
+          tileHeight: tileHeight,
+          columnCount: columnCount,
+          headerExtent: 0,
+          spacing: spacing,
+          header: HeaderType.none,
+          hasHeaderSlot: false,
+          dateIndex: dates,
+        ),
+      ];
+    }
     final segments = <Segment>[];
     int firstIndex = 0;
     double startOffset = 0;

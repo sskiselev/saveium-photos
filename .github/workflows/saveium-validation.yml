@@ -188,6 +188,9 @@ jobs:
         if: github.event_name == 'pull_request' && github.head_ref == 'design/android-brandbook-v2-3'
         working-directory: mobile
         run: mise exec -- flutter test test/theme/saveium_brand_theme_test.dart
+      - name: Verify continuous timeline geometry and dates
+        working-directory: mobile
+        run: mise exec -- flutter test test/presentation/widgets/timeline/continuous_timeline_test.dart
       - name: Build Android debug APK
         working-directory: mobile
         shell: bash

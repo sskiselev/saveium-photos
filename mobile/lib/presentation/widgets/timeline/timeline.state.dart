@@ -85,6 +85,7 @@ final timelineSegmentProvider = StreamProvider.autoDispose<List<Segment>>((ref) 
       columnCount: columnCount,
       spacing: spacing,
       groupBy: groupBy!,
+      continuous: groupByArg == GroupAssetsBy.auto,
     ).generate();
   });
 }, dependencies: [timelineServiceProvider, timelineArgsProvider]);
