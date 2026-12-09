@@ -313,18 +313,25 @@ jobs:
           cd "$transfer"
           sha256sum "$filename" > "$filename.sha256"
           sha256sum -c "$filename.sha256"
-      - name: Retain verified Android QA APK
+      - name: Retain Android QA verification metadata
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 's3/mobile-identity' || github.head_ref == 'design/android-brandbook-v2-3')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: saveium-photos-android-qa-${{ github.run_id }}-${{ github.run_attempt }}
+          name: saveium-photos-android-qa-metadata-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            ${{ runner.temp }}/saveium-android-qa/*.apk
             ${{ runner.temp }}/saveium-android-qa/*.apk.sha256
             ${{ runner.temp }}/saveium-android-qa/build-info.txt
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
+      - name: Retain verified Android QA APK without ZIP
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 's3/mobile-identity' || github.head_ref == 'design/android-brandbook-v2-3')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: ${{ runner.temp }}/saveium-android-qa/${{ env.QA_APK_NAME }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 1
 
   ios-simulator:
     # iOS validation is deferred until the Android stage is accepted.
